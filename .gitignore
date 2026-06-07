@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+flutter_simagang_knowledge.md
 .DS_Store
 .atom/
 .build/
