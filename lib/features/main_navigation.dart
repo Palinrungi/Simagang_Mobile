@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../theme/theme.dart';
-import 'dashboard_screen.dart';
-import 'history_screen.dart';
-import 'edit_profile_screen.dart';
+import '../shared/theme/app_theme.dart';
+import 'attendance/attendance_page.dart';
+import 'attendance/history_page.dart';
+import 'profile/profile_page.dart';
+import 'logbook/logbook_page.dart';
+import 'micro_skill/micro_skill_page.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -14,10 +16,11 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [
+  List<Widget> get _screens => [
     const DashboardScreen(),
     const HistoryScreen(),
-    const PlaceholderScreen(title: 'Logbook', icon: Icons.menu_book),
+    const LogbookPage(),
+    const MicroSkillPage(),
     const EditProfileScreen(),
   ];
 
@@ -75,8 +78,16 @@ class _MainNavigationState extends State<MainNavigation> {
             ),
             NavigationDestination(
               icon: Icon(
-                Icons.person_outline,
+                Icons.psychology_outlined,
                 color: _selectedIndex == 3 ? AppColors.primary : AppColors.outline,
+              ),
+              selectedIcon: const Icon(Icons.psychology, color: AppColors.primary),
+              label: 'Tugas',
+            ),
+            NavigationDestination(
+              icon: Icon(
+                Icons.person_outline,
+                color: _selectedIndex == 4 ? AppColors.primary : AppColors.outline,
               ),
               selectedIcon: const Icon(Icons.person, color: AppColors.primary),
               label: 'Profile',

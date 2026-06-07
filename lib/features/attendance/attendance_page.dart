@@ -1,8 +1,120 @@
 import 'package:flutter/material.dart';
-import '../theme/theme.dart';
+import 'package:provider/provider.dart';
+import '../../shared/theme/app_theme.dart';
+import '../micro_skill/micro_skill_page.dart';
+import 'attendance_service.dart';
+import 'history_page.dart';
+import '../auth/auth_provider.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final AttendanceService _attendanceService = AttendanceService();
+  bool _isLoading = false;
+  Map<String, dynamic>? _todayData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayAttendance();
+  }
+
+  Future<void> _loadTodayAttendance() async {
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+    try {
+      final data = await _attendanceService.getTodayAttendance();
+      if (mounted) setState(() => _todayData = data);
+    } catch (e) {
+      // API might not be ready, handle silently for UI
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleCheckInOut(bool isCheckIn, {String? status}) async {
+    setState(() => _isLoading = true);
+    try {
+      if (isCheckIn) {
+        await _attendanceService.checkIn(status: status ?? 'hadir');
+      } else {
+        await _attendanceService.checkOut();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isCheckIn ? 'Check-in berhasil' : 'Check-out berhasil'),
+            backgroundColor: AppColors.secondary,
+          ),
+        );
+      }
+      await _loadTodayAttendance();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal: ${e.toString()}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showCheckInStatusModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+      ),
+      builder: (context) {
+        final textTheme = Theme.of(context).textTheme;
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Pilih Status Kehadiran', style: textTheme.titleLarge),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.check_circle, color: AppColors.secondary),
+                title: const Text('Hadir'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _handleCheckInOut(true, status: 'hadir');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.info, color: AppColors.primary),
+                title: const Text('Izin'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _handleCheckInOut(true, status: 'izin');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.local_hospital, color: AppColors.tertiary),
+                title: const Text('Sakit'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _handleCheckInOut(true, status: 'sakit');
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,12 +205,12 @@ class DashboardScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Bintang Palinrungi',
+                              context.watch<AuthProvider>().user?['name'] ?? 'Bintang Palinrungi',
                               style: textTheme.titleLarge,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'KOMDIGI Intern • Batch 2026',
+                              'KOMDIGI Intern • ${context.watch<AuthProvider>().user?['role'] ?? 'Peserta'}',
                               style: textTheme.bodyMedium?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -213,7 +325,7 @@ class DashboardScreen extends StatelessWidget {
                                   color: Colors.white.withOpacity(0.1),
                                 ),
                               ),
-                              child: const Column(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
@@ -225,7 +337,9 @@ class DashboardScreen extends StatelessWidget {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    '08:00 WIB',
+                                    _todayData?['check_in_time'] != null 
+                                        ? _todayData!['check_in_time'].toString().substring(11, 16) + ' WIB'
+                                        : '--:-- WIB',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,
@@ -249,7 +363,7 @@ class DashboardScreen extends StatelessWidget {
                                   color: Colors.white.withOpacity(0.1),
                                 ),
                               ),
-                              child: const Column(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
@@ -261,7 +375,9 @@ class DashboardScreen extends StatelessWidget {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    '--:-- WIB',
+                                    _todayData?['check_out_time'] != null 
+                                        ? _todayData!['check_out_time'].toString().substring(11, 16) + ' WIB'
+                                        : '--:-- WIB',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,
@@ -322,19 +438,41 @@ class DashboardScreen extends StatelessWidget {
                                 ),
                               ),
                             ).buildElevatedButton(
-                              onPressed: () {},
-                              child: const Row(
+                              onPressed: _isLoading ? () {} : () {
+                                bool hasCheckedIn = _todayData?['check_in_time'] != null;
+                                bool hasCheckedOut = _todayData?['check_out_time'] != null;
+                                
+                                if (!hasCheckedIn) {
+                                  _showCheckInStatusModal();
+                                } else if (!hasCheckedOut) {
+                                  _handleCheckInOut(false);
+                                }
+                              },
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.logout, size: 20),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Check Out',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                                  if (_isLoading)
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  else ...[
+                                    Icon(
+                                      _todayData?['check_in_time'] == null ? Icons.login : Icons.logout, 
+                                      size: 20
                                     ),
-                                  ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _todayData?['check_in_time'] == null 
+                                          ? 'Check In Sekarang' 
+                                          : (_todayData?['check_out_time'] == null ? 'Check Out' : 'Sudah Selesai'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ]
                                 ],
                               ),
                             ),
@@ -387,6 +525,12 @@ class DashboardScreen extends StatelessWidget {
                       value: '5',
                       label: 'Mikro Skill',
                       hasProBadge: true,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const MicroSkillPage()),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -400,19 +544,12 @@ class DashboardScreen extends StatelessWidget {
                     _buildQuickLink(
                       icon: Icons.history,
                       title: 'Riwayat Absensi',
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 8),
-                    _buildQuickLink(
-                      icon: Icons.edit_note,
-                      title: 'Ajukan Izin/Sakit',
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 8),
-                    _buildQuickLink(
-                      icon: Icons.help_center,
-                      title: 'Pusat Bantuan',
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const HistoryScreen()),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -432,8 +569,12 @@ class DashboardScreen extends StatelessWidget {
     required String value,
     required String label,
     bool hasProBadge = false,
+    VoidCallback? onTap,
   }) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -497,6 +638,7 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

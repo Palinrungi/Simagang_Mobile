@@ -36,6 +36,36 @@ dependencies:
   cupertino_icons: ^1.0.8
   google_fonts: ^6.2.1
 
+  # HTTP & API
+  dio: ^5.4.0
+  http: ^1.1.0
+
+  # Auth & Storage
+  flutter_secure_storage: ^9.0.0
+
+  # Camera & File
+  image_picker: ^1.0.7
+  file_picker: ^11.0.2
+
+  # Offline Storage
+  sqflite: ^2.3.2
+  path: ^1.9.0
+
+  # Connectivity
+  connectivity_plus: ^7.1.1
+
+  # Push Notification
+  firebase_core: ^2.27.0
+  firebase_messaging: ^14.7.0
+  flutter_local_notifications: ^17.2.1
+
+  # State Management
+  provider: ^6.1.1
+
+  # Utils
+  intl: ^0.19.0
+  shared_preferences: ^2.2.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

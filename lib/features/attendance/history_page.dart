@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/theme.dart';
+import '../../shared/theme/app_theme.dart';
 
 class AttendanceRecord {
   final String date;
