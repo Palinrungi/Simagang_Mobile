@@ -84,7 +84,6 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final formattedDate = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(_selectedDate); // Might need 'id_ID' locale init, using default for now
     
     return Scaffold(
       appBar: AppBar(

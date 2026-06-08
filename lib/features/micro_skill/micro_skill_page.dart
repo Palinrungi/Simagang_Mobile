@@ -32,9 +32,9 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memuat tugas: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal memuat tugas: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -48,33 +48,33 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
         title: const Text('Mikro Skill'),
         backgroundColor: AppColors.surfaceContainerLowest,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _fetchSkills,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchSkills),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _skills.isEmpty
-              ? _buildEmptyState()
-              : RefreshIndicator(
-                  onRefresh: _fetchSkills,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _skills.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = _skills[index];
-                      return _buildSkillCard(item);
-                    },
-                  ),
-                ),
+          ? _buildEmptyState()
+          : RefreshIndicator(
+              onRefresh: _fetchSkills,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: _skills.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final item = _skills[index];
+                  return _buildSkillCard(item);
+                },
+              ),
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           final result = await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const MicroSkillDetailPage()),
+            MaterialPageRoute(
+              builder: (context) => const MicroSkillDetailPage(),
+            ),
           );
           if (result == true) {
             _fetchSkills();
@@ -97,16 +97,16 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
           const SizedBox(height: 16),
           Text(
             'Belum ada tugas Mikro Skill',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: AppColors.outline,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(color: AppColors.outline),
           ),
           const SizedBox(height: 8),
           Text(
             'Materi/Tugas yang sudah dikerjakan akan tampil di sini',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.outlineVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.outlineVariant),
           ),
         ],
       ),
@@ -116,7 +116,7 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
   Widget _buildSkillCard(Map<String, dynamic> item) {
     final title = item['title'] ?? 'Tugas Mikro Skill';
     final status = item['status'] ?? 'pending';
-    
+
     Color statusColor;
     String statusText;
     IconData statusIcon;
@@ -174,9 +174,12 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
+                    color: statusColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -203,12 +206,9 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
                 item['description'],
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.outline,
-                ),
+                style: const TextStyle(fontSize: 14, color: AppColors.outline),
               ),
-            ]
+            ],
           ],
         ),
       ),

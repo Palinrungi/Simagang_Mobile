@@ -4,6 +4,7 @@
 *.pyc
 *.swp
 flutter_simagang_knowledge.md
+api_development_guide.md
 .DS_Store
 .atom/
 .build/

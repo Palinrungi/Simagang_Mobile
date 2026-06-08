@@ -77,15 +77,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
-          onPressed: () {
-            // Safe fallback back navigation
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            }
-          },
-        ),
         title: Text(
           'Edit Profile',
           style: textTheme.titleLarge?.copyWith(
@@ -305,6 +296,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             children: [
                               _buildFieldLabel('Jenis Kelamin'),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 value: _selectedGender,
                                 icon: const Icon(
                                   Icons.keyboard_arrow_down,

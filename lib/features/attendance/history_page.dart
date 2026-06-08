@@ -25,6 +25,8 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  int _currentPage = 1;
+
   final List<AttendanceRecord> _records = [
     AttendanceRecord(
       date: 'Senin, 20 Mei 2024',
@@ -345,21 +347,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Menampilkan ${_records.length} dari 24 entri',
-                              style: textTheme.labelMedium?.copyWith(
-                                color: AppColors.onSurface,
+                            Expanded(
+                              child: Text(
+                                'Menampilkan ${_records.length} dari 24 entri',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: AppColors.onSurface,
+                                ),
                               ),
                             ),
                             Row(
                               children: [
-                                _buildPageArrow(Icons.chevron_left, () {}),
+                                _buildPageArrow(Icons.chevron_left, () {
+                                  if (_currentPage > 1) {
+                                    setState(() => _currentPage--);
+                                  }
+                                }),
                                 const SizedBox(width: 4),
-                                _buildPageNumButton('1', true),
+                                _buildPageNumButton('1', _currentPage == 1),
                                 const SizedBox(width: 4),
-                                _buildPageNumButton('2', false),
+                                _buildPageNumButton('2', _currentPage == 2),
                                 const SizedBox(width: 4),
-                                _buildPageArrow(Icons.chevron_right, () {}),
+                                _buildPageArrow(Icons.chevron_right, () {
+                                  if (_currentPage < 2) {
+                                    setState(() => _currentPage++);
+                                  }
+                                }),
                               ],
                             ),
                           ],

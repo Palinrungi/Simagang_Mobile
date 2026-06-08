@@ -28,12 +28,11 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget build(BuildContext context) {
     return Scaffold(
       // Keep screens alive in stack
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: Container(
+        height: 80 + MediaQuery.of(context).padding.bottom,
         decoration: const BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
           boxShadow: [
             BoxShadow(
               color: Color(0x0D000000), // rgba(0,0,0,0.05)
@@ -42,57 +41,62 @@ class _MainNavigationState extends State<MainNavigation> {
             ),
           ],
         ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) {
-            setState(() {
-              _selectedIndex = index;
-            });
-          },
-          backgroundColor: AppColors.surfaceContainerLowest,
-          indicatorColor: AppColors.primary.withOpacity(0.1),
-          destinations: [
-            NavigationDestination(
-              icon: Icon(
-                Icons.dashboard_outlined,
-                color: _selectedIndex == 0 ? AppColors.primary : AppColors.outline,
-              ),
-              selectedIcon: const Icon(Icons.dashboard, color: AppColors.primary),
-              label: 'Dashboard',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.history_outlined,
-                color: _selectedIndex == 1 ? AppColors.primary : AppColors.outline,
-              ),
-              selectedIcon: const Icon(Icons.history, color: AppColors.primary),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.menu_book_outlined,
-                color: _selectedIndex == 2 ? AppColors.primary : AppColors.outline,
-              ),
-              selectedIcon: const Icon(Icons.menu_book, color: AppColors.primary),
-              label: 'Logbook',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.psychology_outlined,
-                color: _selectedIndex == 3 ? AppColors.primary : AppColors.outline,
-              ),
-              selectedIcon: const Icon(Icons.psychology, color: AppColors.primary),
-              label: 'Tugas',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.person_outline,
-                color: _selectedIndex == 4 ? AppColors.primary : AppColors.outline,
-              ),
-              selectedIcon: const Icon(Icons.person, color: AppColors.primary),
-              label: 'Profile',
-            ),
-          ],
+        child: SafeArea(
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: 5,
+            itemBuilder: (context, index) {
+              final isSelected = _selectedIndex == index;
+              final itemWidth = MediaQuery.of(context).size.width / 3;
+              
+              final destinations = [
+                {'label': 'Dashboard', 'icon': Icons.dashboard_outlined, 'selectedIcon': Icons.dashboard},
+                {'label': 'History', 'icon': Icons.history_outlined, 'selectedIcon': Icons.history},
+                {'label': 'Logbook', 'icon': Icons.menu_book_outlined, 'selectedIcon': Icons.menu_book},
+                {'label': 'Micro Skill', 'icon': Icons.psychology_outlined, 'selectedIcon': Icons.psychology},
+                {'label': 'Profile', 'icon': Icons.person_outline, 'selectedIcon': Icons.person},
+              ];
+              
+              final dest = destinations[index];
+              
+              return InkWell(
+                onTap: () {
+                  setState(() {
+                    _selectedIndex = index;
+                  });
+                },
+                child: SizedBox(
+                  width: itemWidth,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.primary.withOpacity(0.1) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          isSelected ? dest['selectedIcon'] as IconData : dest['icon'] as IconData,
+                          color: isSelected ? AppColors.primary : AppColors.outline,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        dest['label'] as String,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          color: isSelected ? AppColors.primary : AppColors.outline,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -103,11 +107,7 @@ class PlaceholderScreen extends StatelessWidget {
   final String title;
   final IconData icon;
 
-  const PlaceholderScreen({
-    super.key,
-    required this.title,
-    required this.icon,
-  });
+  const PlaceholderScreen({super.key, required this.title, required this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -120,16 +120,13 @@ class PlaceholderScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.05),
+                color: AppColors.primary.withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 64, color: AppColors.primary),
             ),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: textTheme.headlineMedium,
-            ),
+            Text(title, style: textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text(
               'Halaman ini sedang dalam pengembangan.',
