@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_drawer.dart';
+import '../auth/auth_provider.dart';
 
 class AttendanceRecord {
   final String date;
@@ -18,7 +21,9 @@ class AttendanceRecord {
 }
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  final Function(int)? onNavigate;
+
+  const HistoryScreen({super.key, this.onNavigate});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -68,20 +73,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
+      drawer: AppDrawer(
+        onNavigate: widget.onNavigate ?? (index) {},
+      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.menu, color: AppColors.primary),
-          onPressed: () {},
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu, color: AppColors.primary),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
-        title: Text(
-          'SIMAGANG',
-          style: textTheme.titleLarge?.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Image.asset(
+          'assets/images/logo.png',
+          height: 40,
+          errorBuilder: (context, error, stackTrace) {
+            return Text(
+              'SIMAGANG',
+              style: textTheme.titleLarge?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          },
         ),
         actions: [
           Padding(
@@ -122,10 +142,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Riwayat Absensi',
-                      style: textTheme.headlineLarge,
-                    ),
+                    Text('Riwayat Absensi', style: textTheme.headlineLarge),
                     const SizedBox(height: 4),
                     Text(
                       'Pantau kehadiran dan performa magang harian Anda di sini.',
@@ -235,8 +252,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           style: textTheme.titleMedium,
                         ),
                       ),
-                      const Divider(height: 1, color: AppColors.surfaceContainerLow),
-                      
+                      const Divider(
+                        height: 1,
+                        color: AppColors.surfaceContainerLow,
+                      ),
+
                       // Records ListView
                       ListView.separated(
                         shrinkWrap: true,
@@ -259,7 +279,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 Expanded(
                                   flex: 3,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         record.date,
@@ -280,7 +301,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     ],
                                   ),
                                 ),
-                                
+
                                 // Status Badge
                                 Expanded(
                                   flex: 2,
@@ -294,7 +315,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 Expanded(
                                   flex: 3,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Masuk: ${record.checkIn}',
@@ -404,9 +426,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border(
-          left: BorderSide(color: borderColor, width: 4),
-        ),
+        border: Border(left: BorderSide(color: borderColor, width: 4)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -431,13 +451,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
             children: [
               Text(
                 value,
-                style: textTheme.headlineMedium?.copyWith(
-                  fontSize: 22,
-                ),
+                style: textTheme.headlineMedium?.copyWith(fontSize: 22),
               ),
               if (unit != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: unitBgColor,
                     borderRadius: BorderRadius.circular(8),
@@ -451,12 +472,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   ),
                 ),
-              if (icon != null)
-                Icon(
-                  icon,
-                  color: iconColor,
-                  size: 20,
-                ),
+              if (icon != null) Icon(icon, color: iconColor, size: 20),
             ],
           ),
         ],

@@ -17,8 +17,8 @@ class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
   List<Widget> get _screens => [
-    const DashboardScreen(),
-    const HistoryScreen(),
+    DashboardScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
+    HistoryScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
     const LogbookPage(),
     const MicroSkillPage(),
     const EditProfileScreen(),

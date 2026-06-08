@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_drawer.dart';
 import '../micro_skill/micro_skill_page.dart';
 import 'attendance_service.dart';
 import 'history_page.dart';
 import '../auth/auth_provider.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final Function(int)? onNavigate;
+
+  const DashboardScreen({super.key, this.onNavigate});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -48,7 +52,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isCheckIn ? 'Check-in berhasil' : 'Check-out berhasil'),
+            content: Text(
+              isCheckIn ? 'Check-in berhasil' : 'Check-out berhasil',
+            ),
             backgroundColor: AppColors.secondary,
           ),
         );
@@ -73,7 +79,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
       ),
       builder: (context) {
         final textTheme = Theme.of(context).textTheme;
@@ -86,7 +94,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text('Pilih Status Kehadiran', style: textTheme.titleLarge),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(Icons.check_circle, color: AppColors.secondary),
+                leading: const Icon(
+                  Icons.check_circle,
+                  color: AppColors.secondary,
+                ),
                 title: const Text('Hadir'),
                 onTap: () {
                   Navigator.pop(context);
@@ -102,7 +113,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.local_hospital, color: AppColors.tertiary),
+                leading: const Icon(
+                  Icons.local_hospital,
+                  color: AppColors.tertiary,
+                ),
                 title: const Text('Sakit'),
                 onTap: () {
                   Navigator.pop(context);
@@ -127,20 +141,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
+      drawer: AppDrawer(
+        onNavigate: widget.onNavigate ?? (index) {},
+      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.menu, color: AppColors.primary),
-          onPressed: () {},
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(Icons.menu, color: AppColors.primary),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          }
         ),
-        title: Text(
-          'SIMAGANG',
-          style: textTheme.titleLarge?.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Image.asset(
+          'assets/images/logo.png',
+          height: 40,
+          errorBuilder: (context, error, stackTrace) {
+            return Text(
+              'SIMAGANG',
+              style: textTheme.titleLarge?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          },
         ),
         actions: [
           Padding(
@@ -205,7 +234,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              context.watch<AuthProvider>().user?['name'] ?? 'Bintang Palinrungi',
+                              context.watch<AuthProvider>().user?['name'] ??
+                                  'Bintang Palinrungi',
                               style: textTheme.titleLarge,
                             ),
                             const SizedBox(height: 4),
@@ -337,8 +367,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['check_in_time'] != null 
-                                        ? _todayData!['check_in_time'].toString().substring(11, 16) + ' WIB'
+                                    _todayData?['check_in_time'] != null
+                                        ? _todayData!['check_in_time']
+                                                  .toString()
+                                                  .substring(11, 16) +
+                                              ' WIB'
                                         : '--:-- WIB',
                                     style: TextStyle(
                                       color: Colors.white,
@@ -375,8 +408,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['check_out_time'] != null 
-                                        ? _todayData!['check_out_time'].toString().substring(11, 16) + ' WIB'
+                                    _todayData?['check_out_time'] != null
+                                        ? _todayData!['check_out_time']
+                                                  .toString()
+                                                  .substring(11, 16) +
+                                              ' WIB'
                                         : '--:-- WIB',
                                     style: TextStyle(
                                       color: Colors.white,
@@ -438,16 +474,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                               ),
                             ).buildElevatedButton(
-                              onPressed: _isLoading ? () {} : () {
-                                bool hasCheckedIn = _todayData?['check_in_time'] != null;
-                                bool hasCheckedOut = _todayData?['check_out_time'] != null;
-                                
-                                if (!hasCheckedIn) {
-                                  _showCheckInStatusModal();
-                                } else if (!hasCheckedOut) {
-                                  _handleCheckInOut(false);
-                                }
-                              },
+                              onPressed: _isLoading
+                                  ? () {}
+                                  : () {
+                                      bool hasCheckedIn =
+                                          _todayData?['check_in_time'] != null;
+                                      bool hasCheckedOut =
+                                          _todayData?['check_out_time'] != null;
+
+                                      if (!hasCheckedIn) {
+                                        _showCheckInStatusModal();
+                                      } else if (!hasCheckedOut) {
+                                        _handleCheckInOut(false);
+                                      }
+                                    },
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -455,24 +495,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     const SizedBox(
                                       width: 20,
                                       height: 20,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     )
                                   else ...[
                                     Icon(
-                                      _todayData?['check_in_time'] == null ? Icons.login : Icons.logout, 
-                                      size: 20
+                                      _todayData?['check_in_time'] == null
+                                          ? Icons.login
+                                          : Icons.logout,
+                                      size: 20,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      _todayData?['check_in_time'] == null 
-                                          ? 'Check In Sekarang' 
-                                          : (_todayData?['check_out_time'] == null ? 'Check Out' : 'Sudah Selesai'),
+                                      _todayData?['check_in_time'] == null
+                                          ? 'Check In Sekarang'
+                                          : (_todayData?['check_out_time'] ==
+                                                    null
+                                                ? 'Check Out'
+                                                : 'Sudah Selesai'),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
                                     ),
-                                  ]
+                                  ],
                                 ],
                               ),
                             ),
@@ -528,7 +575,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const MicroSkillPage()),
+                          MaterialPageRoute(
+                            builder: (context) => const MicroSkillPage(),
+                          ),
                         );
                       },
                     ),
@@ -547,7 +596,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const HistoryScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const HistoryScreen(),
+                          ),
                         );
                       },
                     ),
@@ -575,70 +626,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border(left: BorderSide(color: borderColor, width: 4)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 20,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
-              shape: BoxShape.circle,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border(left: BorderSide(color: borderColor, width: 4)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D000000),
+              blurRadius: 20,
+              offset: Offset(0, 4),
             ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    value,
-                    style: textTheme.headlineMedium?.copyWith(height: 1.1),
-                  ),
-                  if (hasProBadge) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondaryContainer.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: const Text(
-                        'PRO',
-                        style: TextStyle(
-                          color: AppColors.onSecondaryContainer,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      value,
+                      style: textTheme.headlineMedium?.copyWith(height: 1.1),
+                    ),
+                    if (hasProBadge) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.secondaryContainer.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(9999),
+                        ),
+                        child: const Text(
+                          'PRO',
+                          style: TextStyle(
+                            color: AppColors.onSecondaryContainer,
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(label, style: textTheme.labelMedium),
-            ],
-          ),
-        ],
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: textTheme.labelMedium),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 

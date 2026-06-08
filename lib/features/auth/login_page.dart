@@ -26,7 +26,7 @@ class _LoginPageState extends State<LoginPage> {
   void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
-      
+
       try {
         await authProvider.login(
           _emailController.text.trim(),
@@ -55,13 +55,7 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primaryContainer, AppColors.primary],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Colors.white),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -70,36 +64,16 @@ class _LoginPageState extends State<LoginPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Logo / Header
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.fingerprint,
-                      size: 80,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'SIMAGANG',
-                    style: textTheme.headlineLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
+                  Image.asset('assets/images/logo.png', height: 90),
                   const SizedBox(height: 8),
-                  Text(
-                    'Sistem Manajemen Magang\nKementerian Komunikasi dan Digital',
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: Colors.white.withOpacity(0.8),
-                      height: 1.5,
-                    ),
-                  ),
+                  // Text(
+                  //   'Sistem Manajemen Magang\nKementerian Komunikasi dan Digital',
+                  //   textAlign: TextAlign.center,
+                  //   style: textTheme.bodyMedium?.copyWith(
+                  //     color: AppColors.outline,
+                  //     height: 1.5,
+                  //   ),
+                  // ),
                   const SizedBox(height: 48),
 
                   // Login Form Card
@@ -129,7 +103,7 @@ class _LoginPageState extends State<LoginPage> {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 24),
-                          
+
                           // Email Field
                           TextFormField(
                             controller: _emailController,
@@ -150,7 +124,7 @@ class _LoginPageState extends State<LoginPage> {
                             },
                           ),
                           const SizedBox(height: 16),
-                          
+
                           // Password Field
                           TextFormField(
                             controller: _passwordController,
@@ -162,8 +136,8 @@ class _LoginPageState extends State<LoginPage> {
                               prefixIcon: const Icon(Icons.lock_outline),
                               suffixIcon: IconButton(
                                 icon: Icon(
-                                  _obscurePassword 
-                                      ? Icons.visibility_off 
+                                  _obscurePassword
+                                      ? Icons.visibility_off
                                       : Icons.visibility,
                                   color: AppColors.outline,
                                 ),
@@ -182,7 +156,7 @@ class _LoginPageState extends State<LoginPage> {
                             },
                           ),
                           const SizedBox(height: 32),
-                          
+
                           // Login Button
                           SizedBox(
                             height: 56,
@@ -193,7 +167,9 @@ class _LoginPageState extends State<LoginPage> {
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(AppRadius.button),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.button,
+                                  ),
                                 ),
                               ),
                               child: isLoading

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../auth/auth_provider.dart';
+import '../auth/login_page.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -99,9 +100,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: const Text('Batal'),
                     ),
                     TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.read<AuthProvider>().logout();
+                      onPressed: () async {
+                        Navigator.pop(context); // Tutup dialog
+                        await context.read<AuthProvider>().logout();
+                        if (context.mounted) {
+                          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                            MaterialPageRoute(builder: (context) => const LoginPage()),
+                            (route) => false,
+                          );
+                        }
                       },
                       child: const Text('Keluar', style: TextStyle(color: AppColors.error)),
                     ),
