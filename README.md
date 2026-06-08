@@ -73,10 +73,4 @@ Untuk dapat menjalankan dan mengembangkan *source code* ini, Anda membutuhkan:
 
 ---
 
-## Dokumentasi API
-Untuk panduan spesifik mengenai *endpoint* API, cara integrasi, atau apa saja kode backend yang perlu disiapkan oleh tim Web, silakan baca dokumentasinya di file:
-* **[api_development_guide.md](api_development_guide.md)**
-* **[flutter_simagang_knowledge.md](flutter_simagang_knowledge.md)** (Berisi _source code_ lengkap Laravel siap pakai).
-
----
 *Dibuat untuk mempermudah kegiatan magang di KOMDIGI.*
