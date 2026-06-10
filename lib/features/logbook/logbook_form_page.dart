@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../shared/theme/app_theme.dart';
 import 'logbook_service.dart';
 
@@ -14,9 +16,22 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _activityController = TextEditingController();
   final _logbookService = LogbookService();
-  
+
   DateTime _selectedDate = DateTime.now();
   bool _isLoading = false;
+  XFile? _photo;
+  final ImagePicker _picker = ImagePicker();
+
+  Future<void> _pickImage() async {
+    final pickedFile = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+      maxWidth: 1280,
+    );
+    if (pickedFile != null) {
+      setState(() => _photo = pickedFile);
+    }
+  }
 
   @override
   void dispose() {
@@ -56,13 +71,19 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
     setState(() => _isLoading = true);
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      final message = await _logbookService.saveLogbook(dateStr, _activityController.text);
-      
+      final message = await _logbookService.saveLogbook(
+        dateStr,
+        _activityController.text,
+        photoPath: _photo?.path,
+      );
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: message.contains('draft') ? AppColors.outline : AppColors.secondary,
+            backgroundColor: message.contains('draft')
+                ? AppColors.outline
+                : AppColors.secondary,
           ),
         );
         Navigator.pop(context, true); // Return true to trigger refresh
@@ -84,7 +105,7 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Isi Logbook'),
@@ -101,14 +122,19 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
               // Date Picker Field
               Text(
                 'Tanggal Aktivitas',
-                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               InkWell(
                 onTap: () => _selectDate(context),
                 borderRadius: BorderRadius.circular(AppRadius.input),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(AppRadius.input),
@@ -116,7 +142,10 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today, color: AppColors.primary),
+                      const Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primary,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -124,7 +153,10 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
                           style: textTheme.bodyLarge,
                         ),
                       ),
-                      const Icon(Icons.arrow_drop_down, color: AppColors.outline),
+                      const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.outline,
+                      ),
                     ],
                   ),
                 ),
@@ -134,7 +166,9 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
               // Activity Field
               Text(
                 'Deskripsi Aktivitas',
-                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -153,6 +187,49 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 24),
+
+              // Photo Field
+              Text(
+                'Bukti Kegiatan (Opsional)',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: _pickImage,
+                borderRadius: BorderRadius.circular(AppRadius.input),
+                child: Container(
+                  width: double.infinity,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppRadius.input),
+                    border: Border.all(color: AppColors.surfaceContainerHigh),
+                    image: _photo != null
+                        ? DecorationImage(
+                            image: FileImage(File(_photo!.path)),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                  child: _photo == null
+                      ? const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.image,
+                              color: AppColors.primary,
+                              size: 40,
+                            ),
+                            SizedBox(height: 8),
+                            Text('Upload Gambar Kegiatan'),
+                          ],
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(height: 32),
 

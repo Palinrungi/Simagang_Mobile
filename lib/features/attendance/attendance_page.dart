@@ -141,9 +141,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
-      drawer: AppDrawer(
-        onNavigate: widget.onNavigate ?? (index) {},
-      ),
+      drawer: AppDrawer(onNavigate: widget.onNavigate ?? (index) {}),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -156,7 +154,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Scaffold.of(context).openDrawer();
               },
             );
-          }
+          },
         ),
         title: Image.asset(
           'assets/images/logo.png',
@@ -371,8 +369,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ? _todayData!['check_in_time']
                                                   .toString()
                                                   .substring(11, 16) +
-                                              ' WIB'
-                                        : '--:-- WIB',
+                                              ' WITA'
+                                        : '--:-- WITA',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,
@@ -412,8 +410,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ? _todayData!['check_out_time']
                                                   .toString()
                                                   .substring(11, 16) +
-                                              ' WIB'
-                                        : '--:-- WIB',
+                                              ' WITA'
+                                        : '--:-- WITA',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,

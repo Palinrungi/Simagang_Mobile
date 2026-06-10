@@ -13,20 +13,30 @@ class LogbookService {
   }
 
   // Save — auto-detect online/offline
-  Future<String> saveLogbook(String date, String activity) async {
+  Future<String> saveLogbook(String date, String activity, {String? photoPath}) async {
     if (await isOnline()) {
-      await _postToApi(date, activity);
+      await _postToApi(date, activity, photoPath);
       return 'Logbook berhasil disimpan';
     } else {
-      await LogbookLocalDb.insertDraft(date, activity);
+      await LogbookLocalDb.insertDraft(date, activity, photoPath);
       return 'Tersimpan sebagai draft (akan sync otomatis saat online)';
     }
   }
 
-  Future<void> _postToApi(String date, String activity) async {
+  Future<void> _postToApi(String date, String activity, [String? photoPath]) async {
+    final Map<String, dynamic> requestData = {
+      'date': date, 
+      'activity': activity
+    };
+    if (photoPath != null && photoPath.isNotEmpty) {
+      requestData['photo'] = await MultipartFile.fromFile(photoPath, filename: 'logbook.jpg');
+    }
+
+    final formData = FormData.fromMap(requestData);
+
     await _dio.post(
       ApiConstants.logbooks,
-      data: {'date': date, 'activity': activity},
+      data: formData,
     );
   }
 
@@ -37,7 +47,7 @@ class LogbookService {
     final drafts = await LogbookLocalDb.getPendingDrafts();
     for (final draft in drafts) {
       try {
-        await _postToApi(draft['date'], draft['activity']);
+        await _postToApi(draft['date'], draft['activity'], draft['photo_path']);
         await LogbookLocalDb.markSynced(draft['id'] as int);
       } catch (_) {
         // Skip failed — will retry next sync
