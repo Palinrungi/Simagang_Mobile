@@ -149,7 +149,7 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
                   decoration: BoxDecoration(
                     color: _selectedFile == null 
                         ? AppColors.surfaceContainerLow 
-                        : AppColors.secondary.withOpacity(0.1),
+                        : AppColors.secondary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppRadius.card),
                     border: Border.all(
                       color: _selectedFile == null 

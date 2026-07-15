@@ -9,7 +9,7 @@ class LogbookService {
 
   Future<bool> isOnline() async {
     final result = await Connectivity().checkConnectivity();
-    return result != ConnectivityResult.none;
+    return !result.contains(ConnectivityResult.none);
   }
 
   // Save — auto-detect online/offline
@@ -58,7 +58,7 @@ class LogbookService {
   // Listen connectivity changes — auto sync
   void listenAndSync() {
     Connectivity().onConnectivityChanged.listen((result) {
-      if (result != ConnectivityResult.none) syncPendingDrafts();
+      if (!result.contains(ConnectivityResult.none)) syncPendingDrafts();
     });
   }
 

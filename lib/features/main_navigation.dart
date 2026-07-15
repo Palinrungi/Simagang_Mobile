@@ -5,6 +5,7 @@ import 'attendance/history_page.dart';
 import 'profile/profile_page.dart';
 import 'logbook/logbook_page.dart';
 import 'micro_skill/micro_skill_page.dart';
+import 'sharing_session/sharing_session_page.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -21,6 +22,7 @@ class _MainNavigationState extends State<MainNavigation> {
     HistoryScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
     const LogbookPage(),
     const MicroSkillPage(),
+    const SharingSessionPage(),
     const EditProfileScreen(),
   ];
 
@@ -45,7 +47,7 @@ class _MainNavigationState extends State<MainNavigation> {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: 5,
+            itemCount: 6,
             itemBuilder: (context, index) {
               final isSelected = _selectedIndex == index;
               final itemWidth = MediaQuery.of(context).size.width / 3;
@@ -55,6 +57,7 @@ class _MainNavigationState extends State<MainNavigation> {
                 {'label': 'History', 'icon': Icons.history_outlined, 'selectedIcon': Icons.history},
                 {'label': 'Logbook', 'icon': Icons.menu_book_outlined, 'selectedIcon': Icons.menu_book},
                 {'label': 'Micro Skill', 'icon': Icons.psychology_outlined, 'selectedIcon': Icons.psychology},
+                {'label': 'Sharing', 'icon': Icons.co_present_outlined, 'selectedIcon': Icons.co_present},
                 {'label': 'Profile', 'icon': Icons.person_outline, 'selectedIcon': Icons.person},
               ];
               

@@ -12,12 +12,22 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _user != null;
 
   Future<void> checkAuthStatus() async {
+    _isLoading = true;
+    notifyListeners();
+
     final isLoggedIn = await AppStorage.isLoggedIn();
     if (isLoggedIn) {
-      // In a real scenario, fetch profile to verify token
-      _user = {'id': 'stub', 'name': 'Stub User'};
-      notifyListeners();
+      try {
+        _user = await _authService.getProfile();
+      } catch (e) {
+        // Token might be expired or invalid
+        await AppStorage.clearAll();
+        _user = null;
+      }
     }
+    
+    _isLoading = false;
+    notifyListeners();
   }
 
   Future<void> login(String email, String password) async {
@@ -25,20 +35,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // DUMMY LOGIN: Agar UI bisa dites tanpa backend
-      if (email == 'test@gmail.com' && password == '12345') {
-        await Future.delayed(const Duration(seconds: 1)); // Simulasi loading
-        _user = {
-          'id': 'dummy_id',
-          'name': 'Peserta Magang (Testing)',
-          'email': email,
-          'role': 'intern',
-        };
-        await AppStorage.saveToken('dummy-token-12345');
-      } else {
-        // Asli (Call API)
-        _user = await _authService.login(email, password);
-      }
+      _user = await _authService.login(email, password);
     } finally {
       _isLoading = false;
       notifyListeners();

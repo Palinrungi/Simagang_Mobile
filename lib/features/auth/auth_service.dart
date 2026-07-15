@@ -15,7 +15,14 @@ class AuthService {
     final token = response.data['token'] as String;
     await AppStorage.saveToken(token);
 
-    return response.data['user'] as Map<String, dynamic>;
+    final user = response.data['user'] as Map<String, dynamic>? ?? response.data['data'] as Map<String, dynamic>? ?? response.data;
+    return user as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getProfile() async {
+    final response = await _dio.get(ApiConstants.profile);
+    final user = response.data['user'] as Map<String, dynamic>? ?? response.data['data'] as Map<String, dynamic>? ?? response.data;
+    return user as Map<String, dynamic>;
   }
 
   Future<void> logout() async {

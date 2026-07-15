@@ -1,5 +1,7 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class ApiConstants {
-  static const String baseUrl = 'https://simagang.bblsdmkomdigimks.id/api';
+  static String get baseUrl => dotenv.env['API_BASE_URL'] ?? 'https://simagang.bblsdmkomdigimks.id/api';
   static const String login = '/login';
   static const String logout = '/logout';
   static const String profile = '/profile';
@@ -10,6 +12,7 @@ class ApiConstants {
   static const String attendanceHistory = '/attendance/history';
   static const String logbooks = '/logbooks';
   static const String microSkills = '/micro-skills';
+  static const String sharingSessions = '/sharing-sessions';
 }
 
 class StorageKeys {

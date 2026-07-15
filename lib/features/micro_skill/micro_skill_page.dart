@@ -27,7 +27,7 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
       final data = await _microSkillService.getSubmissions();
       if (mounted) {
         setState(() {
-          _skills = data['data'] ?? [];
+          _skills = data['data'] != null ? (data['data']['submissions'] ?? []) : [];
         });
       }
     } catch (e) {

@@ -3,22 +3,8 @@ import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../auth/auth_provider.dart';
-
-class AttendanceRecord {
-  final String date;
-  final String weekInfo;
-  final String status;
-  final String checkIn;
-  final String checkOut;
-
-  AttendanceRecord({
-    required this.date,
-    required this.weekInfo,
-    required this.status,
-    required this.checkIn,
-    required this.checkOut,
-  });
-}
+import 'attendance_service.dart';
+import 'package:intl/intl.dart';
 
 class HistoryScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -31,37 +17,37 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   int _currentPage = 1;
+  final AttendanceService _attendanceService = AttendanceService();
+  bool _isLoading = true;
+  List<dynamic> _records = [];
+  Map<String, dynamic> _meta = {};
+  
+  @override
+  void initState() {
+    super.initState();
+    _fetchHistory();
+  }
+  
+  Future<void> _fetchHistory() async {
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+    try {
+      final response = await _attendanceService.getHistory(page: _currentPage);
+      if (mounted) {
+        setState(() {
+          _records = response['data'] ?? [];
+          _meta = response['meta'] ?? {};
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal memuat history: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
-  final List<AttendanceRecord> _records = [
-    AttendanceRecord(
-      date: 'Senin, 20 Mei 2024',
-      weekInfo: 'Minggu 8',
-      status: 'Hadir',
-      checkIn: '07:55 WIB',
-      checkOut: '17:05 WIB',
-    ),
-    AttendanceRecord(
-      date: 'Jumat, 17 Mei 2024',
-      weekInfo: 'Minggu 7',
-      status: 'Hadir',
-      checkIn: '08:02 WIB',
-      checkOut: '17:15 WIB',
-    ),
-    AttendanceRecord(
-      date: 'Kamis, 16 Mei 2024',
-      weekInfo: 'Minggu 7',
-      status: 'Izin',
-      checkIn: '--:--',
-      checkOut: '--:--',
-    ),
-    AttendanceRecord(
-      date: 'Rabu, 15 Mei 2024',
-      weekInfo: 'Minggu 7',
-      status: 'Hadir',
-      checkIn: '07:45 WIB',
-      checkOut: '17:00 WIB',
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +100,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 border: Border.all(color: AppColors.surfaceDim, width: 2),
                 image: const DecorationImage(
                   image: NetworkImage(
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuBqOqKSdKpUdBPh5v37o-UZPZ9ia-A05n7YlPS0cQNtmXQxekxOOX-crnwVzbBM3BLU-_zykn8ON3VcK0NWvm4vz6ttSNfTrVtofRoeHbIPHBhb6n5hyZ3pcJxW4-q3IcqxzjDxJWQtHD_t_OqE_A13uYAoLRd4QzhVm-eyiqEkr9HYTK1xxPQ0uSZsM4xkAbweT3fa-OXmzD_mUAXjHUk7_asveBFZy1_g-emUfpkiSf68u5l9VZ_2ioDcnF04JdNyCbOM6nDBd6k',
+                    'https://ui-avatars.com/api/?name=Peserta&background=random',
                   ),
                   fit: BoxFit.cover,
                 ),
@@ -163,33 +149,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.5,
                   children: [
-                    _buildStatCard(
-                      label: 'Total Hadir',
-                      value: '22',
+                    _buildStatCard(label: 'Total Hadir', value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.primary,
                       unitColor: AppColors.primary,
                       unitBgColor: AppColors.primary.withOpacity(0.1),
                     ),
-                    _buildStatCard(
-                      label: 'Total Izin',
-                      value: '02',
+                    _buildStatCard(label: 'Total Izin', value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.secondary,
                       unitColor: AppColors.secondary,
                       unitBgColor: AppColors.secondary.withOpacity(0.1),
                     ),
-                    _buildStatCard(
-                      label: 'Alfa',
-                      value: '00',
+                    _buildStatCard(label: 'Alfa', value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.tertiary,
                       unitColor: AppColors.tertiary,
                       unitBgColor: AppColors.tertiary.withOpacity(0.1),
                     ),
-                    _buildStatCard(
-                      label: 'Disiplin',
-                      value: '98%',
+                    _buildStatCard(label: 'Disiplin', value: '-',
                       icon: Icons.trending_up,
                       borderColor: AppColors.outlineVariant,
                       iconColor: AppColors.secondary,
@@ -268,6 +246,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                         itemBuilder: (context, index) {
                           final record = _records[index];
+                          final dateStr = record['date'] ?? '';
+                          final dateObj = DateTime.tryParse(dateStr);
+                          final displayDate = dateObj != null ? DateFormat('EEEE, dd MMM yyyy', 'id').format(dateObj) : dateStr;
+                          final status = (record['status'] as String? ?? 'Alfa').toUpperCase();
+                          final checkIn = record['check_in'] != null ? record['check_in'].toString().substring(11, 16) + ' WITA' : '--:-- WITA';
+                          final checkOut = record['check_out'] != null ? record['check_out'].toString().substring(11, 16) + ' WITA' : '--:-- WITA';
+                          
                           return Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -283,7 +268,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        record.date,
+                                        displayDate,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
@@ -291,9 +276,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 2),
-                                      Text(
-                                        record.weekInfo,
-                                        style: const TextStyle(
+                                      const Text(
+                                        'Riwayat Absen',
+                                        style: TextStyle(
                                           fontSize: 11,
                                           color: AppColors.outline,
                                         ),
@@ -305,55 +290,63 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 // Status Badge
                                 Expanded(
                                   flex: 2,
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: _buildStatusBadge(record.status),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 4,
+                                      horizontal: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: status == 'HADIR'
+                                          ? AppColors.primary.withOpacity(0.1)
+                                          : AppColors.outlineVariant.withOpacity(
+                                              0.1,
+                                            ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      status,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: status == 'HADIR'
+                                            ? AppColors.primary
+                                            : AppColors.outlineVariant,
+                                      ),
+                                    ),
                                   ),
                                 ),
 
-                                // Times Info
+                                // Time Info
                                 Expanded(
-                                  flex: 3,
+                                  flex: 2,
                                   child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       Text(
-                                        'Masuk: ${record.checkIn}',
-                                        style: TextStyle(
+                                        checkIn,
+                                        style: const TextStyle(
                                           fontSize: 12,
-                                          color: record.checkIn == '--:--'
-                                              ? AppColors.outline
-                                              : AppColors.onSurface,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'Keluar: ${record.checkOut}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: record.checkOut == '--:--'
-                                              ? AppColors.outline
-                                              : AppColors.onSurface,
+                                        checkOut,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.outline,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-
-                                // Action Button
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.visibility,
-                                    color: AppColors.outline,
-                                    size: 20,
-                                  ),
-                                  onPressed: () {},
-                                ),
                               ],
                             ),
                           );
-                        },
+}
+,
                       ),
 
                       // Pagination Controls

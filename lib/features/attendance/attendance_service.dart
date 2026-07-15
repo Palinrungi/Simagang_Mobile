@@ -44,4 +44,12 @@ class AttendanceService {
     final response = await _dio.post(ApiConstants.checkOut, data: formData);
     return response.data as Map<String, dynamic>;
   }
+
+  Future<dynamic> getHistory({int page = 1}) async {
+    final response = await _dio.get(
+      ApiConstants.attendanceHistory,
+      queryParameters: {'page': page},
+    );
+    return response.data;
+  }
 }

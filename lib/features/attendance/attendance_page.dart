@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -180,7 +181,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 border: Border.all(color: AppColors.surfaceDim, width: 2),
                 image: const DecorationImage(
                   image: NetworkImage(
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuBv6K3GbJCRltC8JMbFGX6gOgBLiqI8g5f--ffW4HSz7VsB2kvYQoA0pg4CV8uV4KVTty9RBRFstYmVkPq99hnPwkmxCNS4AYBa61fbAVDYxHzY7yFdvMT6yZ9kXVIXRtf9bNryEyKyCL3r0DJIr9Q-a-vzDKCMciGGMQChufRNBemKWbrm-VbDJoEGGvWFld6gv-YO7RItGircIw5333E6MoL0O6D8Zx77s7RehQIEa9dh4u4TyQeJ4JGFDg_ikV24XwIThM1xNsM',
+                    'https://ui-avatars.com/api/?name=Peserta&background=random',
                   ),
                   fit: BoxFit.cover,
                 ),
@@ -232,8 +233,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              context.watch<AuthProvider>().user?['name'] ??
-                                  'Bintang Palinrungi',
+                              context.watch<AuthProvider>().user?['name'] ?? 'Peserta',
                               style: textTheme.titleLarge,
                             ),
                             const SizedBox(height: 4),
@@ -246,7 +246,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Universitas Negeri Makassar',
+                              context.watch<AuthProvider>().user?['intern_data']?['institusi']?['nama_institusi'] ?? 'Belum ada institusi',
                               style: textTheme.labelMedium?.copyWith(
                                 color: AppColors.outlineVariant,
                               ),
@@ -297,26 +297,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Status Absensi Hari Ini',
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: Colors.white,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Status Absensi Hari Ini',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: Colors.white,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                'Senin, 18 Mar 2024',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                const SizedBox(height: 2),
+                                Text(
+                                  _todayData != null && _todayData!['server_time'] != null ? DateFormat('EEEE, dd MMM yyyy', 'id').format(DateTime.parse(_todayData!['server_time'])) : DateFormat('EEEE, dd MMM yyyy', 'id').format(DateTime.now()),
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -326,8 +329,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               color: AppColors.secondaryContainer,
                               borderRadius: BorderRadius.circular(9999),
                             ),
-                            child: const Text(
-                              'HADIR',
+                            child: Text(
+                              _todayData?['data'] != null ? (_todayData!['data']['status'] as String).toUpperCase() : 'BELUM ABSEN',
                               style: TextStyle(
                                 color: AppColors.onSecondaryContainer,
                                 fontSize: 10,
@@ -365,8 +368,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['check_in_time'] != null
-                                        ? _todayData!['check_in_time']
+                                    _todayData?['data']?['check_in'] != null
+                                        ? _todayData!['data']['check_in']
                                                   .toString()
                                                   .substring(11, 16) +
                                               ' WITA'
@@ -406,8 +409,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['check_out_time'] != null
-                                        ? _todayData!['check_out_time']
+                                    _todayData?['data']?['check_out'] != null
+                                        ? _todayData!['data']['check_out']
                                                   .toString()
                                                   .substring(11, 16) +
                                               ' WITA'
@@ -439,7 +442,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                               image: const DecorationImage(
                                 image: NetworkImage(
-                                  'https://lh3.googleusercontent.com/aida-public/AB6AXuAbj3zNrrTFq_0qiDJ0e_MIun5l7O6Fqr5WxmT-QzsbhV1zBjw9NfKEFHcQ7W6nggJ1oNpDEyajBH566yiLynR6QJgH1dupSXvJmh596Sz87HpA8AL6YG4rr5uNNTRWqCsDX2arPEDeNm0wRq9EstTZXYvQBihFZL9DIMXaR_0CanIta0AnQlt14_V9yC4xHmr6RZwuD8DcrWDQ-3hjxZQ0Q4K1TpWzenBAVGmAUZP0hnw7WXF32HBqY7VC6L7NoA8hJgnAcnDw8cc',
+                                  'https://picsum.photos/200',
                                 ),
                                 fit: BoxFit.cover,
                               ),
@@ -476,9 +479,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ? () {}
                                   : () {
                                       bool hasCheckedIn =
-                                          _todayData?['check_in_time'] != null;
+                                          _todayData?['data']?['check_in'] != null;
                                       bool hasCheckedOut =
-                                          _todayData?['check_out_time'] != null;
+                                          _todayData?['data']?['check_out'] != null;
 
                                       if (!hasCheckedIn) {
                                         _showCheckInStatusModal();
@@ -499,16 +502,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     )
                                   else ...[
                                     Icon(
-                                      _todayData?['check_in_time'] == null
+                                      _todayData?['data']?['check_in'] == null
                                           ? Icons.login
                                           : Icons.logout,
                                       size: 20,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      _todayData?['check_in_time'] == null
+                                      _todayData?['data']?['check_in'] == null
                                           ? 'Check In Sekarang'
-                                          : (_todayData?['check_out_time'] ==
+                                          : (_todayData?['data']?['check_out'] ==
                                                     null
                                                 ? 'Check Out'
                                                 : 'Sudah Selesai'),
@@ -543,7 +546,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       borderColor: AppColors.secondary,
                       iconColor: AppColors.secondary,
                       icon: Icons.event_available,
-                      value: '22',
+                      value: context.watch<AuthProvider>().user?['summary']?['hadir']?.toString() ?? '-',
                       label: 'Hari Hadir',
                     ),
                     _buildBentoItem(
@@ -551,7 +554,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       borderColor: AppColors.tertiary,
                       iconColor: AppColors.tertiary,
                       icon: Icons.medical_services,
-                      value: '1',
+                      value: context.watch<AuthProvider>().user?['summary']?['sakit']?.toString() ?? '-',
                       label: 'Sakit',
                     ),
                     _buildBentoItem(
@@ -559,7 +562,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       borderColor: AppColors.primary,
                       iconColor: AppColors.primary,
                       icon: Icons.assignment,
-                      value: '18',
+                      value: context.watch<AuthProvider>().user?['summary']?['logbook']?.toString() ?? '-',
                       label: 'Laporan',
                     ),
                     _buildBentoItem(
@@ -567,7 +570,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       borderColor: const Color(0xFF005236),
                       iconColor: const Color(0xFF005236),
                       icon: Icons.psychology,
-                      value: '5',
+                      value: context.watch<AuthProvider>().user?['summary']?['micro_skill']?.toString() ?? '-',
                       label: 'Mikro Skill',
                       hasProBadge: true,
                       onTap: () {
