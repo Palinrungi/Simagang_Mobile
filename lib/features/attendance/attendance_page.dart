@@ -31,7 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       DateTime dt = DateTime.parse(dateString.toString());
       DateTime witaTime = dt.isUtc ? dt.add(const Duration(hours: 8)) : dt;
-      // If the backend sends time without 'Z' (e.g. 2024-01-01 10:00:00), 
+      // If the backend sends time without 'Z' (e.g. 2024-01-01 10:00:00),
       // dt.isUtc will be false. If it already represents WITA, we don't add 8.
       // But if it sends 'Z' (UTC), we add 8 hours.
       return DateFormat('HH:mm').format(witaTime) + ' WITA';
@@ -207,9 +207,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 border: Border.all(color: AppColors.surfaceDim, width: 2),
                 image: DecorationImage(
                   image: NetworkImage(
-                    context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
-                      ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
-                      : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+                    context
+                                .watch<AuthProvider>()
+                                .user?['intern_data']?['photo_path'] !=
+                            null
+                        ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                        : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
                   ),
                   fit: BoxFit.cover,
                 ),
@@ -230,480 +233,602 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ]);
             },
             child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
               padding: const EdgeInsets.only(
-              left: containerMargin,
-              right: containerMargin,
-              top: stackMd,
-              bottom: 100, // Account for Bottom Navigation Bar
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Profile Hero Section
-                Container(
-                  padding: const EdgeInsets.all(stackLg),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0D000000), // rgba(0, 0, 0, 0.05)
-                        blurRadius: 20,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Selamat Datang,'.toUpperCase(),
-                              style: textTheme.labelMedium?.copyWith(
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.watch<AuthProvider>().user?['name'] ?? 'Peserta',
-                              style: textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'KOMDIGI Intern • ${context.watch<AuthProvider>().user?['role'] ?? 'Peserta'}',
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.watch<AuthProvider>().user?['intern_data']?['institusi']?['nama_institusi'] ?? 'Belum ada institusi',
-                              style: textTheme.labelMedium?.copyWith(
-                                color: AppColors.outlineVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.school,
-                          color: AppColors.primary,
-                          size: 28,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: stackLg),
-
-                // Attendance Status Card or Error State
-                if (_hasError)
+                left: containerMargin,
+                right: containerMargin,
+                top: stackMd,
+                bottom: 100, // Account for Bottom Navigation Bar
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Profile Hero Section
                   Container(
                     padding: const EdgeInsets.all(stackLg),
-                    width: double.infinity,
                     decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.1),
+                      color: AppColors.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(AppRadius.card),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0D000000), // rgba(0, 0, 0, 0.05)
+                          blurRadius: 20,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    child: Column(
+                    child: Row(
                       children: [
-                        const Icon(Icons.error_outline, color: AppColors.error, size: 48),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Gagal Memuat Data',
-                          style: textTheme.titleMedium?.copyWith(color: AppColors.error),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Selamat Datang,'.toUpperCase(),
+                                style: textTheme.labelMedium?.copyWith(
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.watch<AuthProvider>().user?['name'] ??
+                                    'Peserta',
+                                style: textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'KOMDIGI Intern • ${context.watch<AuthProvider>().user?['role'] ?? 'Peserta'}',
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context
+                                        .watch<AuthProvider>()
+                                        .user?['intern_data']?['institusi']?['nama_institusi'] ??
+                                    'Belum ada institusi',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: AppColors.outlineVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Silakan periksa koneksi internet Anda dan coba lagi.',
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium?.copyWith(color: AppColors.error),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: _isLoading ? null : _loadTodayAttendance,
-                          icon: _isLoading 
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) 
-                              : const Icon(Icons.refresh),
-                          label: const Text('Coba Lagi'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.error,
-                            foregroundColor: Colors.white,
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerLow,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.school,
+                            color: AppColors.primary,
+                            size: 28,
                           ),
                         ),
                       ],
                     ),
-                  )
-                else
-                  // Attendance Status Card
-                  Container(
-                  padding: const EdgeInsets.all(stackLg),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryContainer],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x262563EB), // rgba(37, 99, 235, 0.15)
-                        blurRadius: 16,
-                        offset: Offset(0, 8),
-                      ),
-                    ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const SizedBox(height: stackLg),
+
+                  // Attendance Status Card or Error State
+                  if (_hasError)
+                    Container(
+                      padding: const EdgeInsets.all(stackLg),
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            color: AppColors.error,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Gagal Memuat Data',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Silakan periksa koneksi internet Anda dan coba lagi.',
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: _isLoading ? null : _loadTodayAttendance,
+                            icon: _isLoading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.refresh),
+                            label: const Text('Coba Lagi'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.error,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    // Attendance Status Card
+                    Container(
+                      padding: const EdgeInsets.all(stackLg),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColors.primary,
+                            AppColors.primaryContainer,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x262563EB), // rgba(37, 99, 235, 0.15)
+                            blurRadius: 16,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Status Absensi Hari Ini',
-                                  style: textTheme.titleMedium?.copyWith(
-                                    color: Colors.white,
-                                  ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Status Absensi Hari Ini',
+                                      style: textTheme.titleMedium?.copyWith(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _todayData != null &&
+                                              _todayData!['server_time'] != null
+                                          ? DateFormat(
+                                              'EEEE, dd MMM yyyy',
+                                              'id',
+                                            ).format(
+                                              DateTime.parse(
+                                                _todayData!['server_time'],
+                                              ),
+                                            )
+                                          : DateFormat(
+                                              'EEEE, dd MMM yyyy',
+                                              'id',
+                                            ).format(DateTime.now()),
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _todayData != null && _todayData!['server_time'] != null ? DateFormat('EEEE, dd MMM yyyy', 'id').format(DateTime.parse(_todayData!['server_time'])) : DateFormat('EEEE, dd MMM yyyy', 'id').format(DateTime.now()),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Text(
+                                  _todayData?['data'] != null
+                                      ? (_todayData!['data']['status']
+                                                as String)
+                                            .toUpperCase()
+                                      : 'BELUM ABSEN',
                                   style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.onSecondaryContainer,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.0,
                                   ),
                                 ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: stackLg),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.lg,
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.1),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Check In',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        _formatToWita(
+                                          _todayData?['data']?['check_in'],
+                                        ),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.lg,
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.1),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Check Out',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        _formatToWita(
+                                          _todayData?['data']?['check_out'],
+                                        ),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: stackLg),
+                          if (_todayData?['data']?['photo_path'] != null ||
+                              _todayData?['data']?['photo_checkout'] !=
+                                  null) ...[
+                            Row(
+                              children: [
+                                if (_todayData?['data']?['photo_path'] != null)
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Foto Check In',
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          height: 120,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              AppRadius.lg,
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white.withOpacity(
+                                                0.3,
+                                              ),
+                                              width: 2,
+                                            ),
+                                            image: DecorationImage(
+                                              image: NetworkImage(
+                                                '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_path'].split('/').last}',
+                                                headers: _token != null
+                                                    ? {
+                                                        'Authorization':
+                                                            'Bearer $_token',
+                                                      }
+                                                    : null,
+                                              ),
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (_todayData?['data']?['photo_path'] !=
+                                        null &&
+                                    _todayData?['data']?['photo_checkout'] !=
+                                        null)
+                                  const SizedBox(width: 16),
+                                if (_todayData?['data']?['photo_checkout'] !=
+                                    null)
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Foto Check Out',
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          height: 120,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              AppRadius.lg,
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white.withOpacity(
+                                                0.3,
+                                              ),
+                                              width: 2,
+                                            ),
+                                            image: DecorationImage(
+                                              image: NetworkImage(
+                                                '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_checkout'].split('/').last}',
+                                                headers: _token != null
+                                                    ? {
+                                                        'Authorization':
+                                                            'Bearer $_token',
+                                                      }
+                                                    : null,
+                                              ),
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.secondaryContainer,
-                              borderRadius: BorderRadius.circular(9999),
-                            ),
-                            child: Text(
-                              _todayData?['data'] != null ? (_todayData!['data']['status'] as String).toUpperCase() : 'BELUM ABSEN',
-                              style: TextStyle(
-                                color: AppColors.onSecondaryContainer,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: stackLg),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.lg,
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.1),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Check In',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  SizedBox(height: 4),
-                                  Text(
-                                    _formatToWita(_todayData?['data']?['check_in']),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.lg,
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withOpacity(0.1),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Check Out',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  SizedBox(height: 4),
-                                  Text(
-                                    _formatToWita(_todayData?['data']?['check_out']),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: stackLg),
-                      if (_todayData?['data']?['photo_path'] != null || _todayData?['data']?['photo_checkout'] != null) ...[
-                        Row(
-                          children: [
-                            if (_todayData?['data']?['photo_path'] != null)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Foto Check In', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      height: 120,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                                        image: DecorationImage(
-                                          image: NetworkImage(
-                                            '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_path'].split('/').last}',
-                                            headers: _token != null ? {'Authorization': 'Bearer $_token'} : null,
-                                          ),
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (_todayData?['data']?['photo_path'] != null && _todayData?['data']?['photo_checkout'] != null)
-                              const SizedBox(width: 16),
-                            if (_todayData?['data']?['photo_checkout'] != null)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Foto Check Out', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      height: 120,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                                        image: DecorationImage(
-                                          image: NetworkImage(
-                                            '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_checkout'].split('/').last}',
-                                            headers: _token != null ? {'Authorization': 'Bearer $_token'} : null,
-                                          ),
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            const SizedBox(height: stackLg),
                           ],
-                        ),
-                        const SizedBox(height: stackLg),
-                      ],
-                      SizedBox(
-                        width: double.infinity,
-                        child:
-                            ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.surfaceContainerLowest,
-                              foregroundColor: AppColors.primary,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.card,
-                                ),
-                              ),
-                            ).buildElevatedButton(
-                              onPressed: _isLoading
-                                  ? () {}
-                                  : () {
-                                      bool hasCheckedIn =
-                                          _todayData?['data']?['check_in'] != null;
-                                      bool hasCheckedOut =
-                                          _todayData?['data']?['check_out'] != null;
+                          SizedBox(
+                            width: double.infinity,
+                            child:
+                                ElevatedButton.styleFrom(
+                                  backgroundColor:
+                                      AppColors.surfaceContainerLowest,
+                                  foregroundColor: AppColors.primary,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.card,
+                                    ),
+                                  ),
+                                ).buildElevatedButton(
+                                  onPressed: _isLoading
+                                      ? () {}
+                                      : () {
+                                          bool hasCheckedIn =
+                                              _todayData?['data']?['check_in'] !=
+                                              null;
+                                          bool hasCheckedOut =
+                                              _todayData?['data']?['check_out'] !=
+                                              null;
 
-                                      if (!hasCheckedIn) {
-                                        _showCheckInStatusModal();
-                                      } else if (!hasCheckedOut) {
-                                        _handleCheckInOut(false);
-                                      }
-                                    },
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (_isLoading)
-                                    const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  else ...[
-                                    Icon(
-                                      _todayData?['data']?['check_in'] == null
-                                          ? Icons.login
-                                          : Icons.logout,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      _todayData?['data']?['check_in'] == null
-                                          ? 'Check In Sekarang'
-                                          : (_todayData?['data']?['check_out'] ==
-                                                    null
-                                                ? 'Check Out'
-                                                : 'Sudah Selesai'),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                                          if (!hasCheckedIn) {
+                                            _showCheckInStatusModal();
+                                          } else if (!hasCheckedOut) {
+                                            _handleCheckInOut(false);
+                                          }
+                                        },
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (_isLoading)
+                                        const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      else ...[
+                                        Icon(
+                                          _todayData?['data']?['check_in'] ==
+                                                  null
+                                              ? Icons.login
+                                              : Icons.logout,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          _todayData?['data']?['check_in'] ==
+                                                  null
+                                              ? 'Check In Sekarang'
+                                              : (_todayData?['data']?['check_out'] ==
+                                                        null
+                                                    ? 'Check Out'
+                                                    : 'Sudah Selesai'),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: stackLg),
+
+                  // Ringkasan Kegiatan
+                  Text('Ringkasan Kegiatan', style: textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: isWide ? 4 : 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.2,
+                    children: [
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: AppColors.secondary,
+                        iconColor: AppColors.secondary,
+                        icon: Icons.event_available,
+                        value:
+                            context
+                                .watch<AuthProvider>()
+                                .user?['summary']?['hadir']
+                                ?.toString() ??
+                            '-',
+                        label: 'Hari Hadir',
+                      ),
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: AppColors.tertiary,
+                        iconColor: AppColors.tertiary,
+                        icon: Icons.medical_services,
+                        value:
+                            context
+                                .watch<AuthProvider>()
+                                .user?['summary']?['sakit']
+                                ?.toString() ??
+                            '-',
+                        label: 'Sakit',
+                      ),
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: AppColors.primary,
+                        iconColor: AppColors.primary,
+                        icon: Icons.assignment,
+                        value:
+                            context
+                                .watch<AuthProvider>()
+                                .user?['summary']?['logbook']
+                                ?.toString() ??
+                            '-',
+                        label: 'Logbook',
+                      ),
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: const Color(0xFF005236),
+                        iconColor: const Color(0xFF005236),
+                        icon: Icons.psychology,
+                        value:
+                            context
+                                .watch<AuthProvider>()
+                                .user?['summary']?['micro_skill']
+                                ?.toString() ??
+                            '-',
+                        label: 'Micro Skill',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const MicroSkillPage(),
                             ),
+                          );
+                        },
+                      ),
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: AppColors.error,
+                        iconColor: AppColors.error,
+                        icon: Icons.event_busy,
+                        value:
+                            context
+                                .watch<AuthProvider>()
+                                .user?['summary']?['alpha']
+                                ?.toString() ??
+                            '-',
+                        label: 'Alpha',
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: stackLg),
+                  const SizedBox(height: stackLg),
 
-                // Ringkasan Kegiatan
-                Text('Ringkasan Kegiatan', style: textTheme.titleMedium),
-                const SizedBox(height: 12),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: isWide ? 4 : 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.2,
-                  children: [
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: AppColors.secondary,
-                      iconColor: AppColors.secondary,
-                      icon: Icons.event_available,
-                      value: context.watch<AuthProvider>().user?['summary']?['hadir']?.toString() ?? '-',
-                      label: 'Hari Hadir',
-                    ),
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: AppColors.tertiary,
-                      iconColor: AppColors.tertiary,
-                      icon: Icons.medical_services,
-                      value: context.watch<AuthProvider>().user?['summary']?['sakit']?.toString() ?? '-',
-                      label: 'Sakit',
-                    ),
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: AppColors.primary,
-                      iconColor: AppColors.primary,
-                      icon: Icons.assignment,
-                      value: context.watch<AuthProvider>().user?['summary']?['logbook']?.toString() ?? '-',
-                      label: 'Logbook',
-                    ),
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: const Color(0xFF005236),
-                      iconColor: const Color(0xFF005236),
-                      icon: Icons.psychology,
-                      value: context.watch<AuthProvider>().user?['summary']?['micro_skill']?.toString() ?? '-',
-                      label: 'Micro Skill',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const MicroSkillPage(),
-                          ),
-                        );
-                      },
-                    ),
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: AppColors.error,
-                      iconColor: AppColors.error,
-                      icon: Icons.event_busy,
-                      value: context.watch<AuthProvider>().user?['summary']?['alpha']?.toString() ?? '-',
-                      label: 'Alpha',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: stackLg),
-
-                // Akses Cepat
-                Text('Akses Cepat', style: textTheme.titleMedium),
-                const SizedBox(height: 12),
-                Column(
-                  children: [
-                    _buildQuickLink(
-                      icon: Icons.history,
-                      title: 'Riwayat Absensi',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const HistoryScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                  // Akses Cepat
+                  Text('Akses Cepat', style: textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  Column(
+                    children: [
+                      _buildQuickLink(
+                        icon: Icons.history,
+                        title: 'Riwayat Absensi',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HistoryScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
       ),
     );
   }
@@ -741,11 +866,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Positioned(
               right: -12,
               bottom: -12,
-              child: Icon(
-                icon,
-                size: 72,
-                color: Colors.grey.withOpacity(0.05),
-              ),
+              child: Icon(icon, size: 72, color: Colors.grey.withOpacity(0.05)),
             ),
             // Main content
             Padding(
