@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:provider/provider.dart';
+import '../main.dart';
+import '../features/auth/auth_provider.dart';
 import 'storage.dart';
 import 'constants.dart';
 
@@ -19,7 +22,7 @@ class ApiClient {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
         final token = await AppStorage.getToken();
-        if (token != null) {
+        if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
         handler.next(options);
@@ -27,7 +30,10 @@ class ApiClient {
       onError: (DioException error, handler) async {
         if (error.response?.statusCode == 401) {
           await AppStorage.clearAll();
-          // TODO: dispatch event or use GlobalKey to navigate to login
+          final context = navigatorKey.currentContext;
+          if (context != null) {
+            Provider.of<AuthProvider>(context, listen: false).clearLocalAuth();
+          }
         }
         handler.next(error);
       },

@@ -5,6 +5,8 @@ import '../../shared/widgets/app_drawer.dart';
 import '../auth/auth_provider.dart';
 import 'attendance_service.dart';
 import 'package:intl/intl.dart';
+import '../../core/storage.dart';
+import '../../core/constants.dart';
 
 class HistoryScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -19,15 +21,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
   int _currentPage = 1;
   final AttendanceService _attendanceService = AttendanceService();
   bool _isLoading = true;
+
+  String _formatToWita(dynamic dateString) {
+    if (dateString == null) return '--:-- WITA';
+    try {
+      DateTime dt = DateTime.parse(dateString.toString());
+      DateTime witaTime = dt.isUtc ? dt.add(const Duration(hours: 8)) : dt;
+      return DateFormat('HH:mm').format(witaTime) + ' WITA';
+    } catch (e) {
+      if (dateString.toString().length >= 16) {
+        return dateString.toString().substring(11, 16) + ' WITA';
+      }
+      return '--:-- WITA';
+    }
+  }
+
   List<dynamic> _records = [];
   Map<String, dynamic> _meta = {};
-  
+  String? _token;
+
   @override
   void initState() {
     super.initState();
-    _fetchHistory();
+    _fetchTokenAndHistory();
   }
-  
+
+  Future<void> _fetchTokenAndHistory() async {
+    _token = await AppStorage.getToken();
+    await _fetchHistory();
+  }
+
   Future<void> _fetchHistory() async {
     if (!mounted) return;
     setState(() => _isLoading = true);
@@ -41,13 +64,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal memuat history: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal memuat history: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +83,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
-      drawer: AppDrawer(
-        onNavigate: widget.onNavigate ?? (index) {},
-      ),
+      drawer: AppDrawer(onNavigate: widget.onNavigate ?? (index) {}),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -74,7 +96,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Scaffold.of(context).openDrawer();
               },
             );
-          }
+          },
         ),
         title: Image.asset(
           'assets/images/logo.png',
@@ -98,9 +120,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.surfaceDim, width: 2),
-                image: const DecorationImage(
+                image: DecorationImage(
                   image: NetworkImage(
-                    'https://ui-avatars.com/api/?name=Peserta&background=random',
+                    context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
+                      ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                      : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
                   ),
                   fit: BoxFit.cover,
                 ),
@@ -113,9 +137,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         builder: (context, constraints) {
           final isWide = constraints.maxWidth > 600;
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(
+          return RefreshIndicator(
+            onRefresh: () async {
+              _currentPage = 1;
+              await _fetchTokenAndHistory();
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.only(
               left: containerMargin,
               right: containerMargin,
               top: stackMd,
@@ -149,25 +178,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.5,
                   children: [
-                    _buildStatCard(label: 'Total Hadir', value: '-',
+                    _buildStatCard(
+                      label: 'Total Hadir',
+                      value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.primary,
                       unitColor: AppColors.primary,
                       unitBgColor: AppColors.primary.withOpacity(0.1),
                     ),
-                    _buildStatCard(label: 'Total Izin', value: '-',
+                    _buildStatCard(
+                      label: 'Total Izin',
+                      value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.secondary,
                       unitColor: AppColors.secondary,
                       unitBgColor: AppColors.secondary.withOpacity(0.1),
                     ),
-                    _buildStatCard(label: 'Alfa', value: '-',
+                    _buildStatCard(
+                      label: 'Alfa',
+                      value: '-',
                       unit: 'Hari',
                       borderColor: AppColors.tertiary,
                       unitColor: AppColors.tertiary,
                       unitBgColor: AppColors.tertiary.withOpacity(0.1),
                     ),
-                    _buildStatCard(label: 'Disiplin', value: '-',
+                    _buildStatCard(
+                      label: 'Disiplin',
+                      value: '-',
                       icon: Icons.trending_up,
                       borderColor: AppColors.outlineVariant,
                       iconColor: AppColors.secondary,
@@ -248,105 +285,145 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           final record = _records[index];
                           final dateStr = record['date'] ?? '';
                           final dateObj = DateTime.tryParse(dateStr);
-                          final displayDate = dateObj != null ? DateFormat('EEEE, dd MMM yyyy', 'id').format(dateObj) : dateStr;
-                          final status = (record['status'] as String? ?? 'Alfa').toUpperCase();
-                          final checkIn = record['check_in'] != null ? record['check_in'].toString().substring(11, 16) + ' WITA' : '--:-- WITA';
-                          final checkOut = record['check_out'] != null ? record['check_out'].toString().substring(11, 16) + ' WITA' : '--:-- WITA';
-                          
+                          final displayDate = dateObj != null
+                              ? DateFormat(
+                                  'EEEE, dd MMM yyyy',
+                                  'id',
+                                ).format(dateObj)
+                              : dateStr;
+                          final status = (record['status'] as String? ?? 'Alfa')
+                              .toUpperCase();
+                          final checkIn = _formatToWita(record['check_in']);
+                          final checkOut = _formatToWita(record['check_out']);
+                          final photoCheckIn = record['photo_path'];
+                          final photoCheckOut = record['photo_checkout'];
+
                           return Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 16,
                             ),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Date & Week Info
-                                Expanded(
-                                  flex: 3,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        displayDate,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                          color: AppColors.onSurface,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      const Text(
-                                        'Riwayat Absen',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.outline,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-
-                                // Status Badge
-                                Expanded(
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 4,
-                                      horizontal: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: status == 'HADIR'
-                                          ? AppColors.primary.withOpacity(0.1)
-                                          : AppColors.outlineVariant.withOpacity(
-                                              0.1,
+                                Row(
+                                  children: [
+                                    // Date & Week Info
+                                    Expanded(
+                                      flex: 3,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            displayDate,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                              color: AppColors.onSurface,
                                             ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      status,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: status == 'HADIR'
-                                            ? AppColors.primary
-                                            : AppColors.outlineVariant,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Text(
+                                            'Riwayat Absen',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.outline,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                ),
 
-                                // Time Info
-                                Expanded(
-                                  flex: 2,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    // Status Badge
+                                    Expanded(
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 4,
+                                          horizontal: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: status == 'HADIR'
+                                              ? AppColors.primary.withOpacity(
+                                                  0.1,
+                                                )
+                                              : AppColors.outlineVariant
+                                                    .withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          status,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: status == 'HADIR'
+                                                ? AppColors.primary
+                                                : AppColors.outlineVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Time Info
+                                    Expanded(
+                                      flex: 2,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            checkIn,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            checkOut,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.outline,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (photoCheckIn != null ||
+                                    photoCheckOut != null)
+                                  const SizedBox(height: 12),
+                                if (photoCheckIn != null ||
+                                    photoCheckOut != null)
+                                  Row(
                                     children: [
-                                      Text(
-                                        checkIn,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary,
+                                      if (photoCheckIn != null)
+                                        _buildPhotoThumbnail(
+                                          photoCheckIn,
+                                          'In',
+                                          _token,
                                         ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        checkOut,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppColors.outline,
+                                      if (photoCheckIn != null &&
+                                          photoCheckOut != null)
+                                        const SizedBox(width: 8),
+                                      if (photoCheckOut != null)
+                                        _buildPhotoThumbnail(
+                                          photoCheckOut,
+                                          'Out',
+                                          _token,
                                         ),
-                                      ),
                                     ],
                                   ),
-                                ),
                               ],
                             ),
                           );
-}
-,
+                        },
                       ),
 
                       // Pagination Controls
@@ -397,8 +474,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
       ),
     );
   }
@@ -514,6 +592,43 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Icon(icon, size: 16, color: AppColors.onSurface),
         ),
       ),
+    );
+  }
+
+  Widget _buildPhotoThumbnail(String path, String label, String? token) {
+    if (token == null) return const SizedBox();
+    final filename = path.split('/').last;
+    final url = '${ApiConstants.baseUrl}/attendance/photo/$filename';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10, color: AppColors.outline),
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: Image.network(
+            url,
+            headers: {'Authorization': 'Bearer $token'},
+            width: 50,
+            height: 50,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              width: 50,
+              height: 50,
+              color: AppColors.surfaceContainerHigh,
+              child: const Icon(
+                Icons.broken_image,
+                size: 20,
+                color: AppColors.outline,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

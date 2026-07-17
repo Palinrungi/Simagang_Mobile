@@ -17,6 +17,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 }
 
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
@@ -46,6 +48,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()..checkAuthStatus()),
       ],
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         title: 'SIMAGANG Absensi',
         debugShowCheckedModeBanner: false,
         theme: getAppTheme(),

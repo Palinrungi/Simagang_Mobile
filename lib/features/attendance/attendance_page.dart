@@ -2,12 +2,14 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/storage.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../micro_skill/micro_skill_page.dart';
 import 'attendance_service.dart';
 import 'history_page.dart';
 import '../auth/auth_provider.dart';
+import '../../core/constants.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -21,7 +23,27 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final AttendanceService _attendanceService = AttendanceService();
   bool _isLoading = false;
+  bool _hasError = false;
   Map<String, dynamic>? _todayData;
+
+  String _formatToWita(dynamic dateString) {
+    if (dateString == null) return '--:-- WITA';
+    try {
+      DateTime dt = DateTime.parse(dateString.toString());
+      DateTime witaTime = dt.isUtc ? dt.add(const Duration(hours: 8)) : dt;
+      // If the backend sends time without 'Z' (e.g. 2024-01-01 10:00:00), 
+      // dt.isUtc will be false. If it already represents WITA, we don't add 8.
+      // But if it sends 'Z' (UTC), we add 8 hours.
+      return DateFormat('HH:mm').format(witaTime) + ' WITA';
+    } catch (e) {
+      if (dateString.toString().length >= 16) {
+        return dateString.toString().substring(11, 16) + ' WITA';
+      }
+      return '--:-- WITA';
+    }
+  }
+
+  String? _token;
 
   @override
   void initState() {
@@ -31,12 +53,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _loadTodayAttendance() async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
     try {
+      _token = await AppStorage.getToken();
       final data = await _attendanceService.getTodayAttendance();
       if (mounted) setState(() => _todayData = data);
     } catch (e) {
-      // API might not be ready, handle silently for UI
+      if (mounted) setState(() => _hasError = true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -179,9 +205,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.surfaceDim, width: 2),
-                image: const DecorationImage(
+                image: DecorationImage(
                   image: NetworkImage(
-                    'https://ui-avatars.com/api/?name=Peserta&background=random',
+                    context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
+                      ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                      : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
                   ),
                   fit: BoxFit.cover,
                 ),
@@ -194,9 +222,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (context, constraints) {
           final isWide = constraints.maxWidth > 600;
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(
+          return RefreshIndicator(
+            onRefresh: () async {
+              await Future.wait([
+                context.read<AuthProvider>().checkAuthStatus(),
+                _loadTodayAttendance(),
+              ]);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.only(
               left: containerMargin,
               right: containerMargin,
               top: stackMd,
@@ -272,8 +307,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: stackLg),
 
-                // Attendance Status Card
-                Container(
+                // Attendance Status Card or Error State
+                if (_hasError)
+                  Container(
+                    padding: const EdgeInsets.all(stackLg),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Gagal Memuat Data',
+                          style: textTheme.titleMedium?.copyWith(color: AppColors.error),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Silakan periksa koneksi internet Anda dan coba lagi.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(color: AppColors.error),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _isLoading ? null : _loadTodayAttendance,
+                          icon: _isLoading 
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) 
+                              : const Icon(Icons.refresh),
+                          label: const Text('Coba Lagi'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.error,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  // Attendance Status Card
+                  Container(
                   padding: const EdgeInsets.all(stackLg),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
@@ -368,12 +442,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['data']?['check_in'] != null
-                                        ? _todayData!['data']['check_in']
-                                                  .toString()
-                                                  .substring(11, 16) +
-                                              ' WITA'
-                                        : '--:-- WITA',
+                                    _formatToWita(_todayData?['data']?['check_in']),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,
@@ -409,12 +478,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   SizedBox(height: 4),
                                   Text(
-                                    _todayData?['data']?['check_out'] != null
-                                        ? _todayData!['data']['check_out']
-                                                  .toString()
-                                                  .substring(11, 16) +
-                                              ' WITA'
-                                        : '--:-- WITA',
+                                    _formatToWita(_todayData?['data']?['check_out']),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 18,
@@ -428,40 +492,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                       const SizedBox(height: stackLg),
-                      Row(
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(AppRadius.lg),
-                              border: Border.all(
-                                color: Colors.white.withOpacity(0.3),
-                                width: 2,
-                                style: BorderStyle.solid,
-                              ),
-                              image: const DecorationImage(
-                                image: NetworkImage(
-                                  'https://picsum.photos/200',
+                      if (_todayData?['data']?['photo_path'] != null || _todayData?['data']?['photo_checkout'] != null) ...[
+                        Row(
+                          children: [
+                            if (_todayData?['data']?['photo_path'] != null)
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Foto Check In', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      height: 120,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                                        image: DecorationImage(
+                                          image: NetworkImage(
+                                            '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_path'].split('/').last}',
+                                            headers: _token != null ? {'Authorization': 'Bearer $_token'} : null,
+                                          ),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                fit: BoxFit.cover,
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          const Expanded(
-                            child: Text(
-                              'Foto check-in berhasil diunggah dari Kantor Pusat KOMDIGI.',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                                height: 1.3,
+                            if (_todayData?['data']?['photo_path'] != null && _todayData?['data']?['photo_checkout'] != null)
+                              const SizedBox(width: 16),
+                            if (_todayData?['data']?['photo_checkout'] != null)
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Foto Check Out', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      height: 120,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                                        image: DecorationImage(
+                                          image: NetworkImage(
+                                            '${ApiConstants.baseUrl}/attendance/photo/${_todayData!['data']['photo_checkout'].split('/').last}',
+                                            headers: _token != null ? {'Authorization': 'Bearer $_token'} : null,
+                                          ),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: stackLg),
+                          ],
+                        ),
+                        const SizedBox(height: stackLg),
+                      ],
                       SizedBox(
                         width: double.infinity,
                         child:
@@ -563,7 +650,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       iconColor: AppColors.primary,
                       icon: Icons.assignment,
                       value: context.watch<AuthProvider>().user?['summary']?['logbook']?.toString() ?? '-',
-                      label: 'Laporan',
+                      label: 'Logbook',
                     ),
                     _buildBentoItem(
                       textTheme: textTheme,
@@ -571,8 +658,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       iconColor: const Color(0xFF005236),
                       icon: Icons.psychology,
                       value: context.watch<AuthProvider>().user?['summary']?['micro_skill']?.toString() ?? '-',
-                      label: 'Mikro Skill',
-                      hasProBadge: true,
+                      label: 'Micro Skill',
                       onTap: () {
                         Navigator.push(
                           context,
@@ -581,6 +667,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         );
                       },
+                    ),
+                    _buildBentoItem(
+                      textTheme: textTheme,
+                      borderColor: AppColors.error,
+                      iconColor: AppColors.error,
+                      icon: Icons.event_busy,
+                      value: context.watch<AuthProvider>().user?['summary']?['alpha']?.toString() ?? '-',
+                      label: 'Alpha',
                     ),
                   ],
                 ),
@@ -607,8 +701,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
       ),
     );
   }
@@ -627,66 +722,93 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border(left: BorderSide(color: borderColor, width: 4)),
+          border: Border.all(color: Colors.grey.withOpacity(0.2), width: 1),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x0D000000),
-              blurRadius: 20,
-              offset: Offset(0, 4),
+              color: Color(0x0A000000), // Very soft black shadow
+              blurRadius: 10,
+              offset: Offset(0, 2),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Stack(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
-                shape: BoxShape.circle,
+            // Subtle gray watermark icon
+            Positioned(
+              right: -12,
+              bottom: -12,
+              child: Icon(
+                icon,
+                size: 72,
+                color: Colors.grey.withOpacity(0.05),
               ),
-              child: Icon(icon, color: iconColor, size: 20),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      value,
-                      style: textTheme.headlineMedium?.copyWith(height: 1.1),
+            // Main content
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: iconColor.withOpacity(0.1),
+                      shape: BoxShape.circle,
                     ),
-                    if (hasProBadge) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondaryContainer.withOpacity(0.3),
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
-                        child: const Text(
-                          'PRO',
-                          style: TextStyle(
-                            color: AppColors.onSecondaryContainer,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                    child: Icon(icon, color: iconColor, size: 20),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            value,
+                            style: textTheme.headlineMedium?.copyWith(
+                              height: 1.1,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.onSurface,
+                            ),
                           ),
+                          if (hasProBadge) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: iconColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(9999),
+                              ),
+                              child: Text(
+                                'PRO',
+                                style: TextStyle(
+                                  color: iconColor,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.outline,
                         ),
                       ),
                     ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(label, style: textTheme.labelMedium),
-              ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),

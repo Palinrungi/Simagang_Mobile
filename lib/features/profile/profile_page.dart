@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../auth/auth_provider.dart';
 import '../auth/login_page.dart';
+import '../../core/constants.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -35,16 +36,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Bintang Palinrungi');
-    _emailController = TextEditingController(text: 'bintang@gmail.com');
-    _phoneController = TextEditingController(text: '081234567890');
-    _educationController = TextEditingController(
-      text: 'S1 - Teknik Informatika',
-    );
-    _majorController = TextEditingController(text: 'Teknik Informatika');
-    _institutionController = TextEditingController(
-      text: 'Universitas Negeri Makassar',
-    );
+    
+    final auth = context.read<AuthProvider>();
+    final user = auth.user ?? {};
+    final internData = user['intern_data'] ?? {};
+    final institusi = internData['institusi'] ?? {};
+    
+    _nameController = TextEditingController(text: user['name'] ?? '');
+    _emailController = TextEditingController(text: user['email'] ?? '');
+    _phoneController = TextEditingController(text: internData['phone'] ?? '');
+    _educationController = TextEditingController(text: internData['education_level'] ?? '');
+    _majorController = TextEditingController(text: internData['major'] ?? '');
+    _institutionController = TextEditingController(text: institusi['nama_institusi'] ?? internData['institution'] ?? '');
+    
+    _selectedGender = (internData['gender'] == 'P' || internData['gender'] == 'Perempuan') ? 'Perempuan' : 'Laki-laki';
+
     _oldPasswordController = TextEditingController();
     _newPasswordController = TextEditingController();
     _confirmPasswordController = TextEditingController();
@@ -159,9 +165,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               color: AppColors.surfaceDim,
                               width: 4,
                             ),
-                            image: const DecorationImage(
+                            image: DecorationImage(
                               image: NetworkImage(
-                                'https://lh3.googleusercontent.com/aida-public/AB6AXuBv6K3GbJCRltC8JMbFGX6gOgBLiqI8g5f--ffW4HSz7VsB2kvYQoA0pg4CV8uV4KVTty9RBRFstYmVkPq99hnPwkmxCNS4AYBa61fbAVDYxHzY7yFdvMT6yZ9kXVIXRtf9bNryEyKyCL3r0DJIr9Q-a-vzDKCMciGGMQChufRNBemKWbrm-VbDJoEGGvWFld6gv-YO7RItGircIw5333E6MoL0O6D8Zx77s7RehQIEa9dh4u4TyQeJ4JGFDg_ikV24XwIThM1xNsM',
+                                context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
+                                  ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                                  : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'User'}&background=random',
                               ),
                               fit: BoxFit.cover,
                             ),

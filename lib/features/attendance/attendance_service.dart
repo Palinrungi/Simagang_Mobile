@@ -1,3 +1,4 @@
+
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
@@ -22,7 +23,7 @@ class AttendanceService {
 
     final formData = FormData.fromMap({
       'status': status,
-      'photo': await MultipartFile.fromFile(photo.path, filename: 'checkin.jpg'),
+      'photo': await MultipartFile.fromFile(photo.path, filename: photo.name),
     });
 
     final response = await _dio.post(ApiConstants.checkIn, data: formData);
@@ -38,7 +39,7 @@ class AttendanceService {
     if (photo == null) throw Exception('Foto dibatalkan');
 
     final formData = FormData.fromMap({
-      'photo': await MultipartFile.fromFile(photo.path, filename: 'checkout.jpg'),
+      'photo': await MultipartFile.fromFile(photo.path, filename: photo.name),
     });
 
     final response = await _dio.post(ApiConstants.checkOut, data: formData);

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'auth_service.dart';
 import '../../core/storage.dart';
@@ -17,15 +19,29 @@ class AuthProvider extends ChangeNotifier {
 
     final isLoggedIn = await AppStorage.isLoggedIn();
     if (isLoggedIn) {
+      // Load cached user instantly
+      final userJson = await AppStorage.getUser();
+      if (userJson != null) {
+        try {
+          _user = jsonDecode(userJson);
+        } catch (e) {
+          _user = null;
+        }
+      }
+
+      // Try fetching fresh data
       try {
         _user = await _authService.getProfile();
       } catch (e) {
-        // Token might be expired or invalid
-        await AppStorage.clearAll();
-        _user = null;
+        // If it's explicitly 401 Unauthorized, log out.
+        // Otherwise, keep the cached _user (ignore network error).
+        if (e is DioException && e.response?.statusCode == 401) {
+          await AppStorage.clearAll();
+          _user = null;
+        }
       }
     }
-    
+
     _isLoading = false;
     notifyListeners();
   }
@@ -35,7 +51,16 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _user = await _authService.login(email, password);
+      // Step 1: Login and get token
+      final loginUser = await _authService.login(email, password);
+
+      // Step 2: Try to get full profile, but don't fail if this step errors
+      try {
+        _user = await _authService.getProfile();
+      } catch (_) {
+        // If profile fetch fails, use the basic user data from login
+        _user = loginUser;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -44,6 +69,11 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     await _authService.logout();
+    _user = null;
+    notifyListeners();
+  }
+
+  void clearLocalAuth() {
     _user = null;
     notifyListeners();
   }
