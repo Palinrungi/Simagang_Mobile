@@ -8,8 +8,8 @@ import 'constants.dart';
 class ApiClient {
   static final Dio _dio = Dio(BaseOptions(
     baseUrl:        ApiConstants.baseUrl,
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 30),
+    connectTimeout: const Duration(seconds: 60),
+    receiveTimeout: const Duration(seconds: 120),
     headers:        {'Accept': 'application/json'},
   ));
 

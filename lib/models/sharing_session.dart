@@ -11,6 +11,8 @@ class SharingSession {
   final String? moderatorName;
   final bool evaluationIsOpen;
   final String? materialStatus;
+  final bool isSpeaker;
+  final bool isModerator;
 
   SharingSession({
     required this.id,
@@ -25,6 +27,8 @@ class SharingSession {
     this.moderatorName,
     this.evaluationIsOpen = false,
     this.materialStatus,
+    this.isSpeaker = false,
+    this.isModerator = false,
   });
 
   factory SharingSession.fromJson(Map<String, dynamic> json) {
@@ -41,6 +45,8 @@ class SharingSession {
       moderatorName: json['moderator_name'],
       evaluationIsOpen: json['evaluation_is_open'] ?? false,
       materialStatus: json['material_status'],
+      isSpeaker: json['is_speaker'] ?? false,
+      isModerator: json['is_moderator'] ?? false,
     );
   }
 }

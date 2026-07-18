@@ -2,9 +2,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ApiConstants {
   static String get baseUrl => dotenv.env['API_BASE_URL'] ?? 'https://simagang.bblsdmkomdigimks.id/api';
+  static String get storageUrl => baseUrl.replaceAll(RegExp(r'/api$'), '/storage');
   static const String login = '/login';
   static const String logout = '/logout';
   static const String profile = '/profile';
+  static const String updateProfile = '/profile/update';
+  static const String updatePhoto = '/profile/update-photo';
   static const String fcmToken = '/profile/fcm-token';
   static const String checkIn = '/attendance/check-in';
   static const String checkOut = '/attendance/check-out';

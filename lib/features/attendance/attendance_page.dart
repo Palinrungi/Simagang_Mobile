@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/storage.dart';
 import '../../shared/theme/app_theme.dart';
-import '../../shared/widgets/app_drawer.dart';
+
 import '../micro_skill/micro_skill_page.dart';
 import 'attendance_service.dart';
+import '../../core/notification_service.dart';
 import 'history_page.dart';
 import '../auth/auth_provider.dart';
 import '../../core/constants.dart';
@@ -61,6 +62,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _token = await AppStorage.getToken();
       final data = await _attendanceService.getTodayAttendance();
       if (mounted) setState(() => _todayData = data);
+      
+      // Mengelola notifikasi
+      try {
+        final hasCheckedIn = data['data'] != null && data['data']['check_in'] != null;
+        if (!hasCheckedIn) {
+          await NotificationService.scheduleDailyCheckInReminder();
+        } else {
+          await NotificationService.cancelCheckInReminder();
+        }
+      } catch (e) {
+        // Notifikasi gagal tidak menghalangi fungsi utama
+      }
     } catch (e) {
       if (mounted) setState(() => _hasError = true);
     } finally {
@@ -68,11 +81,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _handleCheckInOut(bool isCheckIn, {String? status}) async {
+  Future<void> _handleCheckInOut(bool isCheckIn, {String? status, String? note}) async {
     setState(() => _isLoading = true);
     try {
       if (isCheckIn) {
-        await _attendanceService.checkIn(status: status ?? 'hadir');
+        await _attendanceService.checkIn(status: status ?? 'hadir', note: note);
       } else {
         await _attendanceService.checkOut();
       }
@@ -99,6 +112,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _showNoteInputDialog(String status) {
+    final noteController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(status == 'izin' ? 'Keterangan Izin' : 'Keterangan Sakit'),
+          content: TextField(
+            controller: noteController,
+            decoration: const InputDecoration(
+              hintText: 'Masukkan keterangan...',
+              border: OutlineInputBorder(),
+            ),
+            maxLines: 3,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final note = noteController.text.trim();
+                if (note.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Keterangan tidak boleh kosong')),
+                  );
+                  return;
+                }
+                Navigator.pop(context);
+                _handleCheckInOut(true, status: status, note: note);
+              },
+              child: const Text('Kirim'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _showCheckInStatusModal() {
@@ -136,7 +189,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: const Text('Izin'),
                 onTap: () {
                   Navigator.pop(context);
-                  _handleCheckInOut(true, status: 'izin');
+                  _showNoteInputDialog('izin');
                 },
               ),
               ListTile(
@@ -147,7 +200,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 title: const Text('Sakit'),
                 onTap: () {
                   Navigator.pop(context);
-                  _handleCheckInOut(true, status: 'sakit');
+                  _showNoteInputDialog('sakit');
                 },
               ),
             ],
@@ -168,21 +221,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
-      drawer: AppDrawer(onNavigate: widget.onNavigate ?? (index) {}),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: Builder(
-          builder: (context) {
-            return IconButton(
-              icon: const Icon(Icons.menu, color: AppColors.primary),
-              onPressed: () {
-                Scaffold.of(context).openDrawer();
-              },
-            );
-          },
-        ),
+        automaticallyImplyLeading: false,
         title: Image.asset(
           'assets/images/logo.png',
           height: 40,
@@ -199,22 +242,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: containerMargin),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surfaceDim, width: 2),
-                image: DecorationImage(
-                  image: NetworkImage(
-                    context
-                                .watch<AuthProvider>()
-                                .user?['intern_data']?['photo_path'] !=
-                            null
-                        ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
-                        : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+            child: GestureDetector(
+              onTap: () => widget.onNavigate?.call(5),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surfaceDim, width: 2),
+                  image: DecorationImage(
+                    image: NetworkImage(
+                      context
+                                  .watch<AuthProvider>()
+                                  .user?['intern_data']?['photo_path'] !=
+                              null
+                          ? '${ApiConstants.storageUrl}/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                          : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+                    ),
+                    fit: BoxFit.cover,
                   ),
-                  fit: BoxFit.cover,
                 ),
               ),
             ),

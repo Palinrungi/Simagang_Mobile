@@ -73,6 +73,34 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateProfile(Map<String, dynamic> data) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      await _authService.updateProfile(data);
+      // Refresh profile
+      _user = await _authService.getProfile();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updatePhoto(FormData formData) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      await _authService.updatePhoto(formData);
+      // Refresh profile
+      _user = await _authService.getProfile();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clearLocalAuth() {
     _user = null;
     notifyListeners();

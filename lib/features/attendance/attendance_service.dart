@@ -1,8 +1,8 @@
-
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
+import '../../core/notification_service.dart';
 
 class AttendanceService {
   final Dio _dio = ApiClient.instance;
@@ -13,37 +13,67 @@ class AttendanceService {
     return response.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> checkIn({required String status}) async {
-    final photo = await _picker.pickImage(
-      source:       ImageSource.camera,
-      imageQuality: 70,
-      maxWidth:     1280,
-    );
-    if (photo == null) throw Exception('Foto dibatalkan');
+  Future<Map<String, dynamic>> checkIn({required String status, String? note}) async {
+    try {
+      final Map<String, dynamic> data = {'status': status};
 
-    final formData = FormData.fromMap({
-      'status': status,
-      'photo': await MultipartFile.fromFile(photo.path, filename: photo.name),
-    });
+      if (note != null && note.isNotEmpty) {
+        data['note'] = note;
+      }
 
-    final response = await _dio.post(ApiConstants.checkIn, data: formData);
-    return response.data as Map<String, dynamic>;
+      if (status == 'hadir') {
+        final photo = await _picker.pickImage(
+          source:       ImageSource.camera,
+          imageQuality: 70,
+          maxWidth:     1280,
+        );
+        if (photo == null) throw Exception('Foto dibatalkan');
+        data['photo'] = await MultipartFile.fromFile(photo.path, filename: photo.name);
+      }
+
+      final formData = FormData.fromMap(data);
+
+      final response = await _dio.post(ApiConstants.checkIn, data: formData);
+      
+      // Batalkan pengingat karena sudah absen
+      try {
+        await NotificationService.cancelCheckInReminder();
+      } catch (_) {}
+
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response?.data['message']);
+      }
+      throw Exception('Terjadi kesalahan jaringan atau server.');
+    } catch (e) {
+      throw Exception(e.toString().replaceAll('Exception: ', ''));
+    }
   }
 
   Future<Map<String, dynamic>> checkOut() async {
-    final photo = await _picker.pickImage(
-      source:       ImageSource.camera,
-      imageQuality: 70,
-      maxWidth:     1280,
-    );
-    if (photo == null) throw Exception('Foto dibatalkan');
+    try {
+      final photo = await _picker.pickImage(
+        source:       ImageSource.camera,
+        imageQuality: 70,
+        maxWidth:     1280,
+      );
+      if (photo == null) throw Exception('Foto dibatalkan');
 
-    final formData = FormData.fromMap({
-      'photo': await MultipartFile.fromFile(photo.path, filename: photo.name),
-    });
+      final formData = FormData.fromMap({
+        'photo': await MultipartFile.fromFile(photo.path, filename: photo.name),
+      });
 
-    final response = await _dio.post(ApiConstants.checkOut, data: formData);
-    return response.data as Map<String, dynamic>;
+      final response = await _dio.post(ApiConstants.checkOut, data: formData);
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response?.data['message']);
+      }
+      throw Exception('Terjadi kesalahan jaringan atau server.');
+    } catch (e) {
+      throw Exception(e.toString().replaceAll('Exception: ', ''));
+    }
   }
 
   Future<dynamic> getHistory({int page = 1}) async {

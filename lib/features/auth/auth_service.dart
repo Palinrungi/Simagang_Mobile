@@ -43,6 +43,15 @@ class AuthService {
     await AppStorage.saveUser(jsonEncode(user));
     return user as Map<String, dynamic>;
   }
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
+    final response = await _dio.post(ApiConstants.updateProfile, data: data);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> updatePhoto(FormData formData) async {
+    final response = await _dio.post(ApiConstants.updatePhoto, data: formData);
+    return response.data;
+  }
 
   Future<void> logout() async {
     try {

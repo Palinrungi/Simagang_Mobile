@@ -4,7 +4,9 @@ import '../../shared/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class SharingSessionDetailPage extends StatelessWidget {
+import 'sharing_session_edit_page.dart';
+
+class SharingSessionDetailPage extends StatefulWidget {
   final int sessionId;
   final SharingSession session;
 
@@ -13,6 +15,19 @@ class SharingSessionDetailPage extends StatelessWidget {
     required this.sessionId,
     required this.session,
   });
+
+  @override
+  State<SharingSessionDetailPage> createState() => _SharingSessionDetailPageState();
+}
+
+class _SharingSessionDetailPageState extends State<SharingSessionDetailPage> {
+  late SharingSession _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = widget.session;
+  }
 
   String _formatDate(String? dateStr) {
     if (dateStr == null) return '-';
@@ -32,6 +47,21 @@ class SharingSessionDetailPage extends StatelessWidget {
     }
   }
 
+  void _navigateToEdit() async {
+    final updatedSession = await Navigator.push<SharingSession>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SharingSessionEditPage(session: _session),
+      ),
+    );
+
+    if (updatedSession != null) {
+      setState(() {
+        _session = updatedSession;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -39,16 +69,25 @@ class SharingSessionDetailPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Detail Sharing Session'),
       ),
+      floatingActionButton: (_session.isSpeaker || _session.isModerator)
+          ? FloatingActionButton.extended(
+              onPressed: _navigateToEdit,
+              icon: const Icon(Icons.edit),
+              label: const Text('Edit'),
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            )
+          : null,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (session.documentationPhotoUrl != null)
+            if (_session.documentationPhotoUrl != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.network(
-                  session.documentationPhotoUrl!,
+                  _session.documentationPhotoUrl!,
                   width: double.infinity,
                   height: 200,
                   fit: BoxFit.cover,
@@ -60,10 +99,10 @@ class SharingSessionDetailPage extends StatelessWidget {
                   ),
                 ),
               ),
-            if (session.documentationPhotoUrl != null) const SizedBox(height: 16),
+            if (_session.documentationPhotoUrl != null) const SizedBox(height: 16),
             
             Text(
-              session.title ?? 'Tanpa Judul',
+              _session.title ?? 'Tanpa Judul',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -72,15 +111,15 @@ class SharingSessionDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             
-            _buildInfoRow(Icons.calendar_today, 'Tanggal', _formatDate(session.sessionDate)),
+            _buildInfoRow(Icons.calendar_today, 'Tanggal', _formatDate(_session.sessionDate)),
             const SizedBox(height: 12),
-            _buildInfoRow(Icons.access_time, 'Waktu', session.startTime ?? '-'),
+            _buildInfoRow(Icons.access_time, 'Waktu', _session.startTime ?? '-'),
             const SizedBox(height: 12),
-            _buildInfoRow(Icons.location_on, 'Lokasi', session.location ?? '-'),
+            _buildInfoRow(Icons.location_on, 'Lokasi', _session.location ?? '-'),
             const SizedBox(height: 12),
-            _buildInfoRow(Icons.person, 'Pemateri', session.speakerName ?? '-'),
+            _buildInfoRow(Icons.person, 'Pemateri', _session.speakerName ?? '-'),
             const SizedBox(height: 12),
-            _buildInfoRow(Icons.person_outline, 'Moderator', session.moderatorName ?? '-'),
+            _buildInfoRow(Icons.person_outline, 'Moderator', _session.moderatorName ?? '-'),
             
             const SizedBox(height: 24),
             const Text(
@@ -92,7 +131,7 @@ class SharingSessionDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              session.description ?? 'Tidak ada deskripsi',
+              _session.description ?? 'Tidak ada deskripsi',
               style: const TextStyle(
                 fontSize: 14,
                 color: AppColors.outline,
@@ -101,11 +140,11 @@ class SharingSessionDetailPage extends StatelessWidget {
             ),
             
             const SizedBox(height: 32),
-            if (session.evaluationFormLink != null)
+            if (_session.evaluationFormLink != null)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _launchUrl(session.evaluationFormLink),
+                  onPressed: () => _launchUrl(_session.evaluationFormLink),
                   icon: const Icon(Icons.link),
                   label: const Text('Isi Form Evaluasi'),
                   style: ElevatedButton.styleFrom(

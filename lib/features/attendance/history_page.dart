@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../shared/theme/app_theme.dart';
-import '../../shared/widgets/app_drawer.dart';
+
 import '../auth/auth_provider.dart';
 import 'attendance_service.dart';
 import 'package:intl/intl.dart';
@@ -83,21 +83,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     const double stackLg = 24.0;
 
     return Scaffold(
-      drawer: AppDrawer(onNavigate: widget.onNavigate ?? (index) {}),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: Builder(
-          builder: (context) {
-            return IconButton(
-              icon: const Icon(Icons.menu, color: AppColors.primary),
-              onPressed: () {
-                Scaffold.of(context).openDrawer();
-              },
-            );
-          },
-        ),
+        automaticallyImplyLeading: false,
         title: Image.asset(
           'assets/images/logo.png',
           height: 40,
@@ -176,38 +166,39 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   crossAxisCount: isWide ? 4 : 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 1.5,
+                  childAspectRatio: 1.2,
                   children: [
-                    _buildStatCard(
-                      label: 'Total Hadir',
-                      value: '-',
-                      unit: 'Hari',
-                      borderColor: AppColors.primary,
-                      unitColor: AppColors.primary,
-                      unitBgColor: AppColors.primary.withOpacity(0.1),
-                    ),
-                    _buildStatCard(
-                      label: 'Total Izin',
-                      value: '-',
-                      unit: 'Hari',
+                    _buildBentoItem(
+                      textTheme: textTheme,
                       borderColor: AppColors.secondary,
-                      unitColor: AppColors.secondary,
-                      unitBgColor: AppColors.secondary.withOpacity(0.1),
-                    ),
-                    _buildStatCard(
-                      label: 'Alfa',
-                      value: '-',
-                      unit: 'Hari',
-                      borderColor: AppColors.tertiary,
-                      unitColor: AppColors.tertiary,
-                      unitBgColor: AppColors.tertiary.withOpacity(0.1),
-                    ),
-                    _buildStatCard(
-                      label: 'Disiplin',
-                      value: '-',
-                      icon: Icons.trending_up,
-                      borderColor: AppColors.outlineVariant,
                       iconColor: AppColors.secondary,
+                      icon: Icons.event_available,
+                      value: context.watch<AuthProvider>().user?['summary']?['hadir']?.toString() ?? '-',
+                      label: 'Total Hadir',
+                    ),
+                    _buildBentoItem(
+                      textTheme: textTheme,
+                      borderColor: AppColors.tertiary,
+                      iconColor: AppColors.tertiary,
+                      icon: Icons.medical_services,
+                      value: context.watch<AuthProvider>().user?['summary']?['izin']?.toString() ?? '-',
+                      label: 'Izin',
+                    ),
+                    _buildBentoItem(
+                      textTheme: textTheme,
+                      borderColor: AppColors.error,
+                      iconColor: AppColors.error,
+                      icon: Icons.event_busy,
+                      value: context.watch<AuthProvider>().user?['summary']?['alpha']?.toString() ?? '-',
+                      label: 'Alfa',
+                    ),
+                    _buildBentoItem(
+                      textTheme: textTheme,
+                      borderColor: AppColors.primary,
+                      iconColor: AppColors.primary,
+                      icon: Icons.trending_up,
+                      value: (context.watch<AuthProvider>().user?['summary']?['disiplin']?.toString() ?? '-') + '%',
+                      label: 'Disiplin',
                     ),
                   ],
                 ),
@@ -481,75 +472,89 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildStatCard({
-    required String label,
-    required String value,
-    String? unit,
-    IconData? icon,
+  Widget _buildBentoItem({
+    required TextTheme textTheme,
     required Color borderColor,
-    Color? unitColor,
-    Color? unitBgColor,
-    Color? iconColor,
+    required Color iconColor,
+    required IconData icon,
+    required String value,
+    required String label,
   }) {
-    final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border(left: BorderSide(color: borderColor, width: 4)),
+        border: Border.all(color: Colors.grey.withOpacity(0.2), width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 20,
-            offset: Offset(0, 4),
+            color: Color(0x05000000),
+            blurRadius: 10,
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Stack(
         children: [
-          Text(
-            label.toUpperCase(),
-            style: textTheme.labelMedium?.copyWith(
-              fontSize: 10,
-              letterSpacing: 1.0,
+          Positioned(
+            right: -10,
+            bottom: -10,
+            child: Icon(
+              icon,
+              size: 60,
+              color: borderColor.withOpacity(0.1),
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                value,
-                style: textTheme.headlineMedium?.copyWith(fontSize: 22),
-              ),
-              if (unit != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: unitBgColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    unit,
-                    style: TextStyle(
-                      color: unitColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: borderColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: iconColor,
+                        size: 20,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              if (icon != null) Icon(icon, color: iconColor, size: 20),
-            ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.outline,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
 
   Widget _buildStatusBadge(String status) {
     Color bg = AppColors.secondary.withOpacity(0.1);

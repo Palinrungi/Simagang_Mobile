@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:dio/dio.dart';
 import '../../shared/theme/app_theme.dart';
 import '../auth/auth_provider.dart';
 import '../auth/login_page.dart';
@@ -14,19 +16,16 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+  final ImagePicker _picker = ImagePicker();
+  bool _isSaving = false;
 
   // Text Controllers
   late TextEditingController _nameController;
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
-  late TextEditingController _educationController;
-  late TextEditingController _majorController;
-  late TextEditingController _institutionController;
   late TextEditingController _oldPasswordController;
   late TextEditingController _newPasswordController;
   late TextEditingController _confirmPasswordController;
-
-  String _selectedGender = 'Laki-laki';
 
   // Password Visibility States
   bool _obscureOldPassword = true;
@@ -40,16 +39,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final auth = context.read<AuthProvider>();
     final user = auth.user ?? {};
     final internData = user['intern_data'] ?? {};
-    final institusi = internData['institusi'] ?? {};
     
     _nameController = TextEditingController(text: user['name'] ?? '');
     _emailController = TextEditingController(text: user['email'] ?? '');
     _phoneController = TextEditingController(text: internData['phone'] ?? '');
-    _educationController = TextEditingController(text: internData['education_level'] ?? '');
-    _majorController = TextEditingController(text: internData['major'] ?? '');
-    _institutionController = TextEditingController(text: institusi['nama_institusi'] ?? internData['institution'] ?? '');
-    
-    _selectedGender = (internData['gender'] == 'P' || internData['gender'] == 'Perempuan') ? 'Perempuan' : 'Laki-laki';
 
     _oldPasswordController = TextEditingController();
     _newPasswordController = TextEditingController();
@@ -61,13 +54,92 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _educationController.dispose();
-    _majorController.dispose();
-    _institutionController.dispose();
     _oldPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 600,
+        maxHeight: 600,
+        imageQuality: 50,
+      );
+
+      if (image == null) return;
+
+      if (!mounted) return;
+      setState(() => _isSaving = true);
+
+      final auth = context.read<AuthProvider>();
+      final formData = FormData.fromMap({
+        'photo': await MultipartFile.fromFile(image.path, filename: image.name),
+      });
+
+      await auth.updatePhoto(formData);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Foto profil berhasil diperbarui'), backgroundColor: AppColors.secondary),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memperbarui foto: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final auth = context.read<AuthProvider>();
+      final Map<String, dynamic> data = {
+        'name': _nameController.text,
+        'email': _emailController.text,
+        'phone': _phoneController.text,
+      };
+
+      if (_oldPasswordController.text.isNotEmpty && _newPasswordController.text.isNotEmpty) {
+        data['old_password'] = _oldPasswordController.text;
+        data['new_password'] = _newPasswordController.text;
+        data['new_password_confirmation'] = _confirmPasswordController.text;
+      }
+
+      await auth.updateProfile(data);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profil berhasil diperbarui'), backgroundColor: AppColors.secondary),
+        );
+        // Clear password fields
+        _oldPasswordController.clear();
+        _newPasswordController.clear();
+        _confirmPasswordController.clear();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memperbarui profil: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   @override
@@ -168,7 +240,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             image: DecorationImage(
                               image: NetworkImage(
                                 context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
-                                  ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                                  ? '${ApiConstants.storageUrl}/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
                                   : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'User'}&background=random',
                               ),
                               fit: BoxFit.cover,
@@ -179,7 +251,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           bottom: 0,
                           right: 0,
                           child: InkWell(
-                            onTap: () {},
+                            onTap: _isSaving ? null : _pickAndUploadImage,
                             borderRadius: BorderRadius.circular(9999),
                             child: Container(
                               padding: const EdgeInsets.all(8),
@@ -194,11 +266,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.photo_camera,
-                                color: Colors.white,
-                                size: 16,
-                              ),
+                              child: _isSaving 
+                                ? const SizedBox(
+                                    width: 16, height: 16, 
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                                  )
+                                : const Icon(
+                                    Icons.photo_camera,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
                             ),
                           ),
                         ),
@@ -227,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             borderRadius: BorderRadius.circular(AppRadius.card),
                           ),
                         ),
-                        onPressed: () {},
+                        onPressed: _isSaving ? null : _pickAndUploadImage,
                         child: Text(
                           'Ganti Foto',
                           style: textTheme.titleMedium?.copyWith(
@@ -287,124 +364,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: stackMd),
 
-                    // Email Field (Read Only)
-                    _buildFieldLabel('Email Institusi'),
+                    // Email Field
+                    _buildFieldLabel('Email Institusi / Pribadi'),
                     TextFormField(
                       controller: _emailController,
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: AppColors.outline,
-                      ),
-                      enabled: false,
-                      decoration: const InputDecoration(
-                        fillColor: Color(0x08434655), // light disabled bg
-                      ),
-                    ),
-                    const SizedBox(height: stackMd),
-
-                    // Gender & Phone (Row Layout)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildFieldLabel('Jenis Kelamin'),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                value: _selectedGender,
-                                icon: const Icon(
-                                  Icons.keyboard_arrow_down,
-                                  color: AppColors.outline,
-                                ),
-                                decoration: const InputDecoration(
-                                  contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
-                                ),
-                                style: textTheme.bodyLarge,
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: 'Laki-laki',
-                                    child: Text('Laki-laki'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Perempuan',
-                                    child: Text('Perempuan'),
-                                  ),
-                                ],
-                                onChanged: (value) {
-                                  if (value != null) {
-                                    setState(() {
-                                      _selectedGender = value;
-                                    });
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildFieldLabel('No. Telepon'),
-                              TextFormField(
-                                controller: _phoneController,
-                                keyboardType: TextInputType.phone,
-                                style: textTheme.bodyLarge,
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'No. Telepon wajib diisi';
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: stackMd),
-
-                    // Education Field
-                    _buildFieldLabel('Pendidikan'),
-                    TextFormField(
-                      controller: _educationController,
+                      keyboardType: TextInputType.emailAddress,
                       style: textTheme.bodyLarge,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Pendidikan wajib diisi';
+                          return 'Email tidak boleh kosong';
+                        }
+                        if (!value.contains('@')) {
+                          return 'Format email tidak valid';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: stackMd),
 
-                    // Major Field
-                    _buildFieldLabel('Jurusan / Program Studi'),
+                    // Phone Field
+                    _buildFieldLabel('No. Telepon'),
                     TextFormField(
-                      controller: _majorController,
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
                       style: textTheme.bodyLarge,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Jurusan wajib diisi';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: stackMd),
-
-                    // Institution Field
-                    _buildFieldLabel('Institusi / Universitas'),
-                    TextFormField(
-                      controller: _institutionController,
-                      style: textTheme.bodyLarge,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Institusi wajib diisi';
+                          return 'No. Telepon wajib diisi';
                         }
                         return null;
                       },
@@ -575,29 +561,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   elevation: 0,
                 ),
-                onPressed: () {
-                  if (_formKey.currentState?.validate() ?? false) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Perubahan profil berhasil disimpan'),
-                        backgroundColor: AppColors.secondary,
+                onPressed: _isSaving ? null : _saveProfile,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.save, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Simpan Perubahan',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  }
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.save, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Simpan Perubahan',
-                      style: textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ],
