@@ -35,9 +35,13 @@ class _LoginPageState extends State<LoginPage> {
         // Note: The redirection is handled globally in main.dart or using a listener
       } catch (e) {
         if (mounted) {
+          String errorMessage = e.toString();
+          if (errorMessage.startsWith('Exception: ')) {
+            errorMessage = errorMessage.substring(11); // Remove 'Exception: '
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Login Gagal: ${e.toString()}'),
+              content: Text(errorMessage),
               backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
             ),

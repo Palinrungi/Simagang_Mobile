@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../core/storage.dart';
 import 'logbook_service.dart';
 import 'logbook_form_page.dart';
 
@@ -15,12 +16,60 @@ class _LogbookPageState extends State<LogbookPage> {
   final LogbookService _logbookService = LogbookService();
   bool _isLoading = true;
   List<dynamic> _logbooks = [];
+  String? _token;
 
   @override
   void initState() {
     super.initState();
+    _loadToken();
     _fetchLogbooks();
     _logbookService.listenAndSync();
+  }
+
+  Future<void> _loadToken() async {
+    _token = await AppStorage.getToken();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteLogbook(int id) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Logbook'),
+        content: const Text('Apakah Anda yakin ingin menghapus catatan ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await _logbookService.deleteLogbook(id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Logbook berhasil dihapus')),
+        );
+      }
+      _fetchLogbooks();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus logbook: $e')),
+        );
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   Future<void> _fetchLogbooks() async {
@@ -155,15 +204,81 @@ class _LogbookPageState extends State<LogbookPage> {
                   ),
                 ],
               ),
-              Icon(
-                isSynced ? Icons.cloud_done : Icons.cloud_upload_outlined,
-                size: 20,
-                color: isSynced ? AppColors.secondary : AppColors.outline,
-                semanticLabel: isSynced ? 'Tersinkronisasi' : 'Draft Offline',
+              Row(
+                children: [
+                  Icon(
+                    isSynced ? Icons.cloud_done : Icons.cloud_upload_outlined,
+                    size: 20,
+                    color: isSynced ? AppColors.secondary : AppColors.outline,
+                    semanticLabel: isSynced ? 'Tersinkronisasi' : 'Draft Offline',
+                  ),
+                  if (item['id'] != null && isSynced) ...[
+                    const SizedBox(width: 8),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
+                      onSelected: (value) async {
+                        if (value == 'edit') {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LogbookFormPage(initialData: item),
+                            ),
+                          );
+                          if (result == true) _fetchLogbooks();
+                        } else if (value == 'delete') {
+                          _deleteLogbook(item['id'] as int);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit, size: 20, color: AppColors.primary),
+                              SizedBox(width: 8),
+                              Text('Edit'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete, size: 20, color: AppColors.error),
+                              SizedBox(width: 8),
+                              Text('Hapus', style: TextStyle(color: AppColors.error)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
           const Divider(height: 24),
+          if (item['photo_url'] != null && _token != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: Image.network(
+                item['photo_url'],
+                width: double.infinity,
+                height: 200,
+                fit: BoxFit.cover,
+                headers: {'Authorization': 'Bearer $_token'},
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: double.infinity,
+                  height: 150,
+                  color: AppColors.surfaceContainerLow,
+                  child: const Center(
+                    child: Icon(Icons.broken_image, size: 40, color: AppColors.outline),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(
             activity,
             style: const TextStyle(

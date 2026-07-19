@@ -13,7 +13,10 @@ class AttendanceService {
     return response.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> checkIn({required String status, String? note}) async {
+  Future<Map<String, dynamic>> checkIn({
+    required String status,
+    String? note,
+  }) async {
     try {
       final Map<String, dynamic> data = {'status': status};
 
@@ -23,18 +26,21 @@ class AttendanceService {
 
       if (status == 'hadir') {
         final photo = await _picker.pickImage(
-          source:       ImageSource.camera,
+          source: ImageSource.camera,
           imageQuality: 70,
-          maxWidth:     1280,
+          maxWidth: 1280,
         );
         if (photo == null) throw Exception('Foto dibatalkan');
-        data['photo'] = await MultipartFile.fromFile(photo.path, filename: photo.name);
+        data['photo'] = await MultipartFile.fromFile(
+          photo.path,
+          filename: photo.name,
+        );
       }
 
       final formData = FormData.fromMap(data);
 
       final response = await _dio.post(ApiConstants.checkIn, data: formData);
-      
+
       // Batalkan pengingat karena sudah absen
       try {
         await NotificationService.cancelCheckInReminder();
@@ -54,9 +60,9 @@ class AttendanceService {
   Future<Map<String, dynamic>> checkOut() async {
     try {
       final photo = await _picker.pickImage(
-        source:       ImageSource.camera,
+        source: ImageSource.camera,
         imageQuality: 70,
-        maxWidth:     1280,
+        maxWidth: 1280,
       );
       if (photo == null) throw Exception('Foto dibatalkan');
 

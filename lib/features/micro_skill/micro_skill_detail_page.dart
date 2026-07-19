@@ -4,7 +4,10 @@ import '../../shared/theme/app_theme.dart';
 import 'micro_skill_service.dart';
 
 class MicroSkillDetailPage extends StatefulWidget {
-  const MicroSkillDetailPage({super.key});
+  final String? suggestedTitle;
+  final Map<String, dynamic>? existingSubmission;
+
+  const MicroSkillDetailPage({super.key, this.suggestedTitle, this.existingSubmission});
 
   @override
   State<MicroSkillDetailPage> createState() => _MicroSkillDetailPageState();
@@ -18,6 +21,17 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
   
   PlatformFile? _selectedFile;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.suggestedTitle != null) {
+      _titleController.text = widget.suggestedTitle!;
+    } else if (widget.existingSubmission != null) {
+      _titleController.text = widget.existingSubmission!['title'] ?? '';
+      _descController.text = widget.existingSubmission!['description'] ?? '';
+    }
+  }
 
   @override
   void dispose() {
@@ -37,7 +51,7 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
 
   Future<void> _submitTask() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedFile == null) {
+    if (_selectedFile == null && widget.existingSubmission == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Anda harus mengunggah file bukti pengerjaan'),
@@ -49,16 +63,25 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
 
     setState(() => _isLoading = true);
     try {
-      await _microSkillService.submitSkill(
-        title: _titleController.text,
-        description: _descController.text,
-        evidence: _selectedFile!,
-      );
+      if (widget.existingSubmission != null) {
+        await _microSkillService.updateSkill(
+          widget.existingSubmission!['id'],
+          title: _titleController.text,
+          description: _descController.text,
+          evidence: _selectedFile,
+        );
+      } else {
+        await _microSkillService.submitSkill(
+          title: _titleController.text,
+          description: _descController.text,
+          evidence: _selectedFile!,
+        );
+      }
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tugas berhasil diunggah!'),
+          SnackBar(
+            content: Text(widget.existingSubmission != null ? 'Tugas berhasil diperbarui!' : 'Tugas berhasil diunggah!'),
             backgroundColor: AppColors.secondary,
           ),
         );
@@ -68,7 +91,7 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal mengunggah tugas: ${e.toString()}'),
+            content: Text('Gagal menyimpan tugas: ${e.toString()}'),
             backgroundColor: AppColors.error,
           ),
         );

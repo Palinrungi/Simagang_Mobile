@@ -19,7 +19,7 @@ class MicroSkillService {
     final formData = FormData.fromMap({
       'title': title,
       'description': description,
-      'evidence': await MultipartFile.fromFile(
+      'photo': await MultipartFile.fromFile(
         evidence.path!,
         filename: evidence.name,
       ),
@@ -27,6 +27,36 @@ class MicroSkillService {
 
     final response = await _dio.post(ApiConstants.microSkills, data: formData);
     return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateSkill(
+    int id, {
+    required String title,
+    required String description,
+    PlatformFile? evidence,
+  }) async {
+    final mapData = <String, dynamic>{
+      'title': title,
+      'description': description,
+    };
+    
+    if (evidence != null) {
+      mapData['photo'] = await MultipartFile.fromFile(
+        evidence.path!,
+        filename: evidence.name,
+      );
+    }
+    
+    final formData = FormData.fromMap(mapData);
+
+    // Using POST because PHP/Laravel often struggles with multipart/form-data on PUT requests.
+    // Ensure backend route supports POST to {id} for update
+    final response = await _dio.post('${ApiConstants.microSkills}/$id', data: formData);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<void> deleteSkill(int id) async {
+    await _dio.delete('${ApiConstants.microSkills}/$id');
   }
 
   // Pick file from device

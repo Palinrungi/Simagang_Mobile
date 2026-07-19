@@ -66,4 +66,27 @@ class LogbookService {
     final response = await _dio.get(ApiConstants.logbooks);
     return response.data;
   }
+
+  Future<void> updateLogbook(int id, String date, String activity, {String? photoPath}) async {
+    final Map<String, dynamic> requestData = {
+      '_method': 'PUT',
+      'date': date,
+      'activity': activity,
+    };
+    
+    if (photoPath != null && photoPath.isNotEmpty) {
+      requestData['photo'] = await MultipartFile.fromFile(photoPath, filename: 'logbook_updated.jpg');
+    }
+
+    final formData = FormData.fromMap(requestData);
+
+    await _dio.post(
+      '${ApiConstants.logbooks}/$id',
+      data: formData,
+    );
+  }
+
+  Future<void> deleteLogbook(int id) async {
+    await _dio.delete('${ApiConstants.logbooks}/$id');
+  }
 }

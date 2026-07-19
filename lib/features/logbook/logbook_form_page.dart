@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../core/storage.dart';
 import 'logbook_service.dart';
 
 class LogbookFormPage extends StatefulWidget {
-  const LogbookFormPage({super.key});
+  final Map<String, dynamic>? initialData;
+
+  const LogbookFormPage({super.key, this.initialData});
 
   @override
   State<LogbookFormPage> createState() => _LogbookFormPageState();
@@ -21,6 +24,25 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
   bool _isLoading = false;
   XFile? _photo;
   final ImagePicker _picker = ImagePicker();
+  String? _token;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadToken();
+    if (widget.initialData != null) {
+      _activityController.text = widget.initialData!['activity'] ?? '';
+      final dateStr = widget.initialData!['date'];
+      if (dateStr != null) {
+        _selectedDate = DateTime.tryParse(dateStr) ?? DateTime.now();
+      }
+    }
+  }
+
+  Future<void> _loadToken() async {
+    _token = await AppStorage.getToken();
+    if (mounted) setState(() {});
+  }
 
   Future<void> _pickImage() async {
     final pickedFile = await _picker.pickImage(
@@ -71,11 +93,24 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
     setState(() => _isLoading = true);
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      final message = await _logbookService.saveLogbook(
-        dateStr,
-        _activityController.text,
-        photoPath: _photo?.path,
-      );
+      String message;
+      
+      if (widget.initialData != null) {
+        final id = widget.initialData!['id'] as int;
+        await _logbookService.updateLogbook(
+          id,
+          dateStr,
+          _activityController.text,
+          photoPath: _photo?.path,
+        );
+        message = 'Logbook berhasil diperbarui';
+      } else {
+        message = await _logbookService.saveLogbook(
+          dateStr,
+          _activityController.text,
+          photoPath: _photo?.path,
+        );
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -108,7 +143,7 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Isi Logbook'),
+        title: Text(widget.initialData != null ? 'Edit Logbook' : 'Isi Logbook'),
         backgroundColor: AppColors.surfaceContainerLowest,
         scrolledUnderElevation: 0,
       ),
@@ -216,18 +251,30 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
                         : null,
                   ),
                   child: _photo == null
-                      ? const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.image,
-                              color: AppColors.primary,
-                              size: 40,
-                            ),
-                            SizedBox(height: 8),
-                            Text('Upload Gambar Kegiatan'),
-                          ],
-                        )
+                      ? (widget.initialData?['photo_url'] != null && _token != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(AppRadius.input),
+                              child: Image.network(
+                                widget.initialData!['photo_url'],
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                                headers: {'Authorization': 'Bearer $_token'},
+                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 40, color: AppColors.outline),
+                              ),
+                            )
+                          : const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.image,
+                                  color: AppColors.primary,
+                                  size: 40,
+                                ),
+                                SizedBox(height: 8),
+                                Text('Upload Gambar Kegiatan'),
+                              ],
+                            ))
                       : null,
                 ),
               ),

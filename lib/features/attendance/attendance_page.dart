@@ -311,12 +311,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Selamat Datang,'.toUpperCase(),
-                                style: textTheme.labelMedium?.copyWith(
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
+
                               const SizedBox(height: 4),
                               Text(
                                 context.watch<AuthProvider>().user?['name'] ??
@@ -324,37 +319,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 style: textTheme.titleLarge,
                               ),
                               const SizedBox(height: 4),
+
                               Text(
-                                'KOMDIGI Intern • ${context.watch<AuthProvider>().user?['role'] ?? 'Peserta'}',
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                context
-                                        .watch<AuthProvider>()
-                                        .user?['intern_data']?['institusi']?['nama_institusi'] ??
-                                    'Belum ada institusi',
+                                '${context.watch<AuthProvider>().user?['intern_data']?['education_level'] ?? 'Tingkat Pendidikan'} • ${context.watch<AuthProvider>().user?['intern_data']?['institution'] ?? 'Belum ada institusi'}',
                                 style: textTheme.labelMedium?.copyWith(
                                   color: AppColors.outlineVariant,
                                 ),
                               ),
+                              if (context.watch<AuthProvider>().user?['intern_data']?['major'] != null || context.watch<AuthProvider>().user?['intern_data']?['student_id'] != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  [
+                                    if (context.watch<AuthProvider>().user?['intern_data']?['major'] != null)
+                                      context.watch<AuthProvider>().user!['intern_data']['major'],
+                                    if (context.watch<AuthProvider>().user?['intern_data']?['student_id'] != null)
+                                      'NIM/NIS: ${context.watch<AuthProvider>().user!['intern_data']['student_id']}'
+                                  ].join(' • '),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: AppColors.outline,
+                                  ),
+                                ),
+                              ],
+                              if (context.watch<AuthProvider>().user?['intern_data']?['start_date'] != null && context.watch<AuthProvider>().user?['intern_data']?['end_date'] != null) ...[
+
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          'Periode: ${DateFormat('dd MMM yyyy', 'id').format(DateTime.parse(context.watch<AuthProvider>().user!['intern_data']['start_date']))} - ${DateFormat('dd MMM yyyy', 'id').format(DateTime.parse(context.watch<AuthProvider>().user!['intern_data']['end_date']))}',
+                                          style: textTheme.labelSmall?.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 9,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.school,
-                            color: AppColors.primary,
-                            size: 28,
+                        const SizedBox(width: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
+                                ? '${ApiConstants.storageUrl}/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                                : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+                            width: 90,
+                            height: 120,
+                            fit: BoxFit.cover,
                           ),
                         ),
                       ],
@@ -485,17 +509,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.secondaryContainer,
+                                  color: _todayData?['is_holiday'] == true
+                                      ? Colors.orange.withOpacity(0.1)
+                                      : _todayData?['data'] != null
+                                          ? Colors.green.withOpacity(0.1)
+                                          : Colors.red.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(9999),
                                 ),
                                 child: Text(
-                                  _todayData?['data'] != null
-                                      ? (_todayData!['data']['status']
-                                                as String)
-                                            .toUpperCase()
-                                      : 'BELUM ABSEN',
+                                  _todayData?['is_holiday'] == true
+                                      ? 'HARI LIBUR'
+                                      : _todayData?['data'] != null
+                                          ? (_todayData!['data']['status']
+                                                    as String)
+                                                .toUpperCase()
+                                          : 'BELUM ABSEN',
                                   style: TextStyle(
-                                    color: AppColors.onSecondaryContainer,
+                                    color: _todayData?['is_holiday'] == true
+                                        ? Colors.orange
+                                        : _todayData?['data'] != null
+                                            ? Colors.green
+                                            : Colors.red,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 1.0,

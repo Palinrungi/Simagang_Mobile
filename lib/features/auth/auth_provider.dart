@@ -61,6 +61,13 @@ class AuthProvider extends ChangeNotifier {
         // If profile fetch fails, use the basic user data from login
         _user = loginUser;
       }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        throw Exception(e.response?.data['message'] ?? 'Email atau password salah');
+      }
+      throw Exception(e.response?.data['message'] ?? 'Terjadi kesalahan pada server');
+    } catch (e) {
+      throw Exception('Terjadi kesalahan: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
