@@ -11,6 +11,7 @@ import '../../core/notification_service.dart';
 import 'history_page.dart';
 import '../auth/auth_provider.dart';
 import '../../core/constants.dart';
+import '../../core/home_widget_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -67,6 +68,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _token = await AppStorage.getToken();
       final data = await _attendanceService.getTodayAttendance();
       if (mounted) setState(() => _todayData = data);
+      
+      // Update Home Screen Widget
+      try {
+        final hasCheckedIn = data['data'] != null && data['data']['check_in'] != null;
+        final hasCheckedOut = data['data'] != null && data['data']['check_out'] != null;
+        final isHoliday = data['is_holiday'] == true;
+        final checkInTime = hasCheckedIn ? _formatToWita(data['data']['check_in']) : null;
+        final checkOutTime = hasCheckedOut ? _formatToWita(data['data']['check_out']) : null;
+        
+        await HomeWidgetService.updateWidget(
+          hasCheckedIn: hasCheckedIn,
+          hasCheckedOut: hasCheckedOut,
+          isHoliday: isHoliday,
+          checkInTime: checkInTime,
+          checkOutTime: checkOutTime,
+        );
+      } catch (e) {
+        // Abaikan jika widget gagal diupdate
+      }
       
       // Mengelola notifikasi
       try {

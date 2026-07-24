@@ -441,31 +441,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Expanded(
-                              child: Text(
-                                'Menampilkan ${_records.length} dari 24 entri',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                            ),
                             Row(
                               children: [
                                 _buildPageArrow(Icons.chevron_left, () {
                                   if (_currentPage > 1) {
                                     setState(() => _currentPage--);
+                                    _fetchHistory();
                                   }
                                 }),
                                 const SizedBox(width: 4),
-                                _buildPageNumButton('1', _currentPage == 1),
-                                const SizedBox(width: 4),
-                                _buildPageNumButton('2', _currentPage == 2),
-                                const SizedBox(width: 4),
+                                Builder(
+                                  builder: (context) {
+                                    final lastPage = (_meta['last_page'] as int?) ?? 1;
+                                    List<Widget> buttons = [];
+                                    for (int i = 1; i <= lastPage; i++) {
+                                      if (i == 1 || i == lastPage || (i >= _currentPage - 1 && i <= _currentPage + 1)) {
+                                        buttons.add(
+                                          GestureDetector(
+                                            onTap: () {
+                                              if (_currentPage != i) {
+                                                setState(() => _currentPage = i);
+                                                _fetchHistory();
+                                              }
+                                            },
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(right: 4),
+                                              child: _buildPageNumButton('$i', _currentPage == i),
+                                            ),
+                                          ),
+                                        );
+                                      } else if (i == _currentPage - 2 || i == _currentPage + 2) {
+                                        buttons.add(
+                                          const Padding(
+                                            padding: EdgeInsets.only(right: 4, left: 4),
+                                            child: Text('...'),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                    return Row(children: buttons);
+                                  },
+                                ),
                                 _buildPageArrow(Icons.chevron_right, () {
-                                  if (_currentPage < 2) {
+                                  final lastPage = (_meta['last_page'] as int?) ?? 1;
+                                  if (_currentPage < lastPage) {
                                     setState(() => _currentPage++);
+                                    _fetchHistory();
                                   }
                                 }),
                               ],
