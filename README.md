@@ -20,6 +20,8 @@ Aplikasi ini memiliki beberapa fitur utama yang sudah terintegrasi atau disiapka
    Peserta magang dapat melihat dan mengerjakan modul mikro skill atau tugas khusus yang diberikan oleh mentor, serta mengunggah bukti pengerjaannya.
 6. **Sistem Notifikasi (FCM)** 
    Terhubung dengan Firebase Cloud Messaging untuk menerima *Push Notification* secara *real-time*.
+7. **Home Screen Widget**
+   Widget interaktif di layar utama perangkat (Android) untuk memantau waktu check-in, check-out, serta mendeteksi status hari libur secara cepat tanpa perlu membuka aplikasi.
 
 ---
 
