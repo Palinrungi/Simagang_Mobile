@@ -6,8 +6,9 @@ import 'micro_skill_service.dart';
 class MicroSkillDetailPage extends StatefulWidget {
   final String? suggestedTitle;
   final Map<String, dynamic>? existingSubmission;
+  final List<String>? availableTitles;
 
-  const MicroSkillDetailPage({super.key, this.suggestedTitle, this.existingSubmission});
+  const MicroSkillDetailPage({super.key, this.suggestedTitle, this.existingSubmission, this.availableTitles});
 
   @override
   State<MicroSkillDetailPage> createState() => _MicroSkillDetailPageState();
@@ -21,15 +22,29 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
   
   PlatformFile? _selectedFile;
   bool _isLoading = false;
+  
+  String? _selectedDropdownTitle;
+  bool _isCustomTitle = false;
 
   @override
   void initState() {
     super.initState();
+    String? initialTitle;
     if (widget.suggestedTitle != null) {
-      _titleController.text = widget.suggestedTitle!;
+      initialTitle = widget.suggestedTitle;
     } else if (widget.existingSubmission != null) {
-      _titleController.text = widget.existingSubmission!['title'] ?? '';
+      initialTitle = widget.existingSubmission!['title'];
       _descController.text = widget.existingSubmission!['description'] ?? '';
+    }
+
+    if (initialTitle != null && initialTitle.isNotEmpty) {
+      _titleController.text = initialTitle;
+      if (widget.availableTitles != null && widget.availableTitles!.contains(initialTitle)) {
+        _selectedDropdownTitle = initialTitle;
+        _isCustomTitle = false;
+      } else if (widget.availableTitles != null && widget.availableTitles!.isNotEmpty) {
+        _isCustomTitle = true;
+      }
     }
   }
 
@@ -123,18 +138,90 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
                 style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  hintText: 'Contoh: Modul 1 - UI/UX Design',
+              if (widget.availableTitles != null && widget.availableTitles!.isNotEmpty) ...[
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Pilih Judul'),
+                      selected: !_isCustomTitle,
+                      onSelected: (val) {
+                        if (val) {
+                          setState(() {
+                            _isCustomTitle = false;
+                            _titleController.text = _selectedDropdownTitle ?? '';
+                          });
+                        }
+                      },
+                      selectedColor: AppColors.primary,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: !_isCustomTitle ? Colors.white : AppColors.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Tulis Sendiri'),
+                      selected: _isCustomTitle,
+                      onSelected: (val) {
+                        if (val) {
+                          setState(() {
+                            _isCustomTitle = true;
+                            _titleController.clear();
+                          });
+                        }
+                      },
+                      selectedColor: AppColors.primary,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _isCustomTitle ? Colors.white : AppColors.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Judul tidak boleh kosong';
-                  }
-                  return null;
-                },
-              ),
+                const SizedBox(height: 12),
+                if (!_isCustomTitle)
+                  DropdownButtonFormField<String>(
+                    value: _selectedDropdownTitle,
+                    hint: const Text('Pilih Judul Tugas'),
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    items: widget.availableTitles!.toSet().map((title) {
+                      return DropdownMenuItem(
+                        value: title,
+                        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      setState(() {
+                        _selectedDropdownTitle = val;
+                        _titleController.text = val ?? '';
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null) {
+                        return 'Silakan pilih judul';
+                      }
+                      return null;
+                    },
+                    isExpanded: true,
+                  ),
+              ],
+              if ((widget.availableTitles == null || widget.availableTitles!.isEmpty) || _isCustomTitle)
+                TextFormField(
+                  controller: _titleController,
+                  decoration: InputDecoration(
+                    hintText: _isCustomTitle ? 'Ketik judul kustom di sini...' : 'Contoh: Modul 1 - UI/UX Design',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Judul tidak boleh kosong';
+                    }
+                    return null;
+                  },
+                ),
               const SizedBox(height: 24),
 
               Text(

@@ -182,10 +182,14 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
+          final availableTitles = _allRecommendations
+              .map<String>((r) => r['judul_micro']?.toString() ?? '')
+              .where((s) => s.isNotEmpty)
+              .toList();
           final result = await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const MicroSkillDetailPage(),
+              builder: (context) => MicroSkillDetailPage(availableTitles: availableTitles),
             ),
           );
           if (result == true) {
@@ -386,10 +390,17 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
                 icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
                 onSelected: (value) async {
                   if (value == 'edit') {
+                    final availableTitles = _allRecommendations
+                        .map<String>((r) => r['judul_micro']?.toString() ?? '')
+                        .where((s) => s.isNotEmpty)
+                        .toList();
                     final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => MicroSkillDetailPage(existingSubmission: item),
+                        builder: (context) => MicroSkillDetailPage(
+                          existingSubmission: item,
+                          availableTitles: availableTitles,
+                        ),
                       ),
                     );
                     if (result == true) _fetchSkills();
@@ -422,29 +433,30 @@ class _MicroSkillPageState extends State<MicroSkillPage> {
               ),
             ],
           ),
-          Container(
-            margin: const EdgeInsets.only(top: 4, bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(statusIcon, size: 12, color: statusColor),
-                const SizedBox(width: 4),
-                Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
+          if (status != 'approved')
+            Container(
+              margin: const EdgeInsets.only(top: 4, bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(statusIcon, size: 12, color: statusColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    statusText,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: statusColor,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           if (item['description'] != null) ...[
             Text(
               item['description'],

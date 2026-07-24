@@ -30,12 +30,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _formatToWita(dynamic dateString) {
     if (dateString == null) return '--:-- WITA';
     try {
-      DateTime dt = DateTime.parse(dateString.toString());
-      DateTime witaTime = dt.isUtc ? dt.add(const Duration(hours: 8)) : dt;
-      // If the backend sends time without 'Z' (e.g. 2024-01-01 10:00:00),
-      // dt.isUtc will be false. If it already represents WITA, we don't add 8.
-      // But if it sends 'Z' (UTC), we add 8 hours.
-      return DateFormat('HH:mm').format(witaTime) + ' WITA';
+      // Backend (Laravel) timezone is Asia/Makassar (WITA), so all times
+      // in the response are already WITA. However, Laravel's JSON serialization
+      // appends 'Z' (UTC marker) which is incorrect. We strip timezone info
+      // and parse the raw time value as-is to avoid double-offset.
+      String raw = dateString.toString();
+      // Remove trailing 'Z' or timezone offset like '+08:00' to prevent
+      // DateTime.parse from applying UTC/offset conversion
+      raw = raw.replaceAll(RegExp(r'[Zz]$'), '');
+      raw = raw.replaceAll(RegExp(r'[+-]\d{2}:\d{2}$'), '');
+      DateTime dt = DateTime.parse(raw);
+      return DateFormat('HH:mm').format(dt) + ' WITA';
     } catch (e) {
       if (dateString.toString().length >= 16) {
         return dateString.toString().substring(11, 16) + ' WITA';
@@ -641,7 +646,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                         const SizedBox(height: 8),
                                         Container(
-                                          height: 120,
+                                          height: 80,
+                                          width: 80,
                                           decoration: BoxDecoration(
                                             borderRadius: BorderRadius.circular(
                                               AppRadius.lg,
@@ -690,7 +696,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                         const SizedBox(height: 8),
                                         Container(
-                                          height: 120,
+                                          height: 80,
+                                          width: 80,
                                           decoration: BoxDecoration(
                                             borderRadius: BorderRadius.circular(
                                               AppRadius.lg,

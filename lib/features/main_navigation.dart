@@ -29,8 +29,8 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Keep screens alive in stack
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      // Rebuild screens on tab change to ensure data is always fresh
+      body: _screens[_selectedIndex],
       bottomNavigationBar: Container(
         height: 80 + MediaQuery.of(context).padding.bottom,
         decoration: const BoxDecoration(

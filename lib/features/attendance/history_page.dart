@@ -25,9 +25,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
   String _formatToWita(dynamic dateString) {
     if (dateString == null) return '--:-- WITA';
     try {
-      DateTime dt = DateTime.parse(dateString.toString());
-      DateTime witaTime = dt.isUtc ? dt.add(const Duration(hours: 8)) : dt;
-      return DateFormat('HH:mm').format(witaTime) + ' WITA';
+      // Backend (Laravel) timezone is Asia/Makassar (WITA), so all times
+      // in the response are already WITA. However, Laravel's JSON serialization
+      // appends 'Z' (UTC marker) which is incorrect. We strip timezone info
+      // and parse the raw time value as-is to avoid double-offset.
+      String raw = dateString.toString();
+      // Remove trailing 'Z' or timezone offset like '+08:00' to prevent
+      // DateTime.parse from applying UTC/offset conversion
+      raw = raw.replaceAll(RegExp(r'[Zz]$'), '');
+      raw = raw.replaceAll(RegExp(r'[+-]\d{2}:\d{2}$'), '');
+      DateTime dt = DateTime.parse(raw);
+      return DateFormat('HH:mm').format(dt) + ' WITA';
     } catch (e) {
       if (dateString.toString().length >= 16) {
         return dateString.toString().substring(11, 16) + ' WITA';
@@ -104,19 +112,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: containerMargin),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surfaceDim, width: 2),
-                image: DecorationImage(
-                  image: NetworkImage(
-                    context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
-                      ? '${ApiConstants.baseUrl}/storage/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
-                      : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+            child: GestureDetector(
+              onTap: () {
+                widget.onNavigate?.call(5);
+              },
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surfaceDim, width: 2),
+                  image: DecorationImage(
+                    image: NetworkImage(
+                      context.watch<AuthProvider>().user?['intern_data']?['photo_path'] != null
+                        ? '${ApiConstants.storageUrl}/${context.watch<AuthProvider>().user!['intern_data']['photo_path']}'
+                        : 'https://ui-avatars.com/api/?name=${context.watch<AuthProvider>().user?['name'] ?? 'Peserta'}&background=random',
+                    ),
+                    fit: BoxFit.cover,
                   ),
-                  fit: BoxFit.cover,
                 ),
               ),
             ),

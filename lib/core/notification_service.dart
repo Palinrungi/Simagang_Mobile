@@ -1,19 +1,23 @@
-import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'api_client.dart';
 import 'constants.dart';
 
 class NotificationService {
-  static final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
-  static const int _attendanceReminderId = 1001;
+  static final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
   static const String _defaultIcon = '@mipmap/ic_launcher';
-  static Timer? _reminderTimer;
+
+  // IDs for scheduled daily check-in reminders (Mon=1, Tue=2, ..., Fri=5)
+  static const int _reminderBaseId = 1001;
 
   static Future<void> init() async {
     await FirebaseMessaging.instance.requestPermission(
-      alert: true, badge: true, sound: true,
+      alert: true,
+      badge: true,
+      sound: true,
     );
 
     final token = await FirebaseMessaging.instance.getToken();
@@ -22,7 +26,8 @@ class NotificationService {
     FirebaseMessaging.instance.onTokenRefresh
         .listen((newToken) => _sendTokenToServer(newToken));
 
-    const initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
     const initializationSettingsDarwin = DarwinInitializationSettings();
     const initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
@@ -31,8 +36,9 @@ class NotificationService {
     await _localNotifications.initialize(initializationSettings);
 
     // Buat notification channel secara eksplisit
-    final androidPlugin = _localNotifications.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _localNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
@@ -42,12 +48,15 @@ class NotificationService {
           importance: Importance.max,
         ),
       );
+
+      // Request exact alarm permission (Android 13+)
+      await androidPlugin.requestExactAlarmsPermission();
     }
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       _showLocalNotification(
         message.notification?.title ?? '',
-        message.notification?.body  ?? '',
+        message.notification?.body ?? '',
       );
     });
   }
@@ -61,100 +70,97 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Tampilkan notifikasi pengingat check-in dengan hitungan mundur
-  static Future<void> _showCheckInNotification() async {
-    final now = tz.TZDateTime.now(tz.local);
-    // Batas waktu: 11:59 hari ini (WITA)
-    final deadline = tz.TZDateTime(tz.local, now.year, now.month, now.day, 11, 59);
-    final int deadlineMillis = deadline.millisecondsSinceEpoch;
+  /// Jadwalkan notifikasi check-in harian untuk setiap hari kerja (Senin-Jumat)
+  /// jam 08:00 WITA. Menggunakan zonedSchedule yang berjalan di level OS
+  /// (AlarmManager di Android), sehingga tetap muncul meskipun app ditutup.
+  static Future<void> scheduleDailyCheckInReminder() async {
+    final wita = tz.getLocation('Asia/Makassar');
+    final now = tz.TZDateTime.now(wita);
 
-    // Hitung sisa waktu
-    final remaining = deadline.difference(now);
-    if (remaining.isNegative) {
-      // Sudah lewat batas, hentikan timer
-      _reminderTimer?.cancel();
-      _reminderTimer = null;
-      await _localNotifications.cancel(_attendanceReminderId);
-      return;
-    }
-    final hours = remaining.inHours;
-    final minutes = remaining.inMinutes % 60;
-
-    final androidDetails = AndroidNotificationDetails(
-      'simagang_reminder_v3',
-      'Peringatan Absensi',
-      channelDescription: 'Peringatan penting untuk absensi',
-      importance: Importance.max,
-      priority: Priority.high,
-      icon: _defaultIcon,
-      visibility: NotificationVisibility.public,
-      enableVibration: true,
-      playSound: true,
-      usesChronometer: true,
-      chronometerCountDown: true,
-      when: deadlineMillis,
-      ongoing: true,
-      autoCancel: false,
-      styleInformation: BigTextStyleInformation(
-        '<b><font size="20">${hours}j ${minutes}m tersisa</font></b>'
-        '<br/><br/>'
-        '<font color="#FF5722">Segera lakukan check-in sebelum waktu habis!</font>',
-        htmlFormatBigText: true,
-        contentTitle: '<b>Jangan Lupa Check-In!</b>',
-        htmlFormatContentTitle: true,
-        summaryText: 'Batas waktu: ${deadline.hour.toString().padLeft(2, '0')}:${deadline.minute.toString().padLeft(2, '0')} WITA',
-        htmlFormatSummaryText: false,
+    const notificationDetails = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'simagang_reminder_v3',
+        'Peringatan Absensi',
+        channelDescription: 'Peringatan penting untuk absensi',
+        importance: Importance.max,
+        priority: Priority.high,
+        icon: _defaultIcon,
+        visibility: NotificationVisibility.public,
+        enableVibration: true,
+        playSound: true,
+        styleInformation: BigTextStyleInformation(
+          'Segera lakukan check-in sebelum batas waktu!\n'
+          'Batas check-in: 12:00 WITA',
+          contentTitle: 'Jangan Lupa Check-In! 📋',
+          summaryText: 'SIMAGANG Absensi',
+        ),
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
       ),
     );
-    const darwinDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-    final platformDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-    );
 
-    await _localNotifications.show(
-      _attendanceReminderId,
-      'Jangan Lupa Check-In!',
-      'Sisa waktu: ${hours}j ${minutes}m',
-      platformDetails,
-    );
-  }
+    // Jadwalkan untuk setiap hari kerja (Senin=1 s/d Jumat=5)
+    for (int weekday = DateTime.monday; weekday <= DateTime.friday; weekday++) {
+      final int notifId = _reminderBaseId + weekday - 1;
 
-  static Future<void> scheduleDailyCheckInReminder() async {
-    final now = tz.TZDateTime.now(tz.local);
-    final scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, 8, 0);
-    
-    // Batas waktu: 11:59 hari ini (WITA)
-    final deadline = tz.TZDateTime(tz.local, now.year, now.month, now.day, 11, 59);
-
-    if (now.isAfter(deadline)) {
-      // Sudah lewat batas, tidak perlu notif
-      return;
-    }
-
-    if (now.isAfter(scheduledDate)) {
-      // Tampilkan notifikasi langsung
-      await _showCheckInNotification();
-
-      // Mulai timer berdering ulang setiap 5 menit
-      _reminderTimer?.cancel();
-      _reminderTimer = Timer.periodic(
-        const Duration(minutes: 5),
-        (_) => _showCheckInNotification(),
+      // Cari tanggal berikutnya yang jatuh pada hari kerja ini, jam 08:00
+      var scheduledDate = tz.TZDateTime(
+        wita,
+        now.year,
+        now.month,
+        now.day,
+        8,
+        0,
       );
+
+      // Geser ke hari yang sesuai
+      while (scheduledDate.weekday != weekday) {
+        scheduledDate = scheduledDate.add(const Duration(days: 1));
+      }
+
+      // Jika sudah lewat untuk minggu ini, jadwalkan minggu depan
+      if (scheduledDate.isBefore(now)) {
+        scheduledDate = scheduledDate.add(const Duration(days: 7));
+      }
+
+      try {
+        await _localNotifications.zonedSchedule(
+          notifId,
+          'Jangan Lupa Check-In! 📋',
+          'Segera lakukan check-in sebelum batas waktu 12:00 WITA',
+          scheduledDate,
+          notificationDetails,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        );
+        debugPrint(
+            'Scheduled check-in reminder: id=$notifId, weekday=$weekday, '
+            'next=${scheduledDate.toIso8601String()}');
+      } catch (e) {
+        debugPrint('Failed to schedule notification id=$notifId: $e');
+      }
     }
   }
 
+  /// Batalkan notifikasi reminder check-in untuk HARI INI saja.
+  /// Jadwal untuk hari kerja lain tetap aktif sehingga notifikasi
+  /// tetap muncul besok walau user tidak membuka app.
   static Future<void> cancelCheckInReminder() async {
-    _reminderTimer?.cancel();
-    _reminderTimer = null;
-    await _localNotifications.cancel(_attendanceReminderId);
+    final now = DateTime.now();
+    final todayWeekday = now.weekday; // 1=Monday ... 7=Sunday
+    if (todayWeekday >= DateTime.monday && todayWeekday <= DateTime.friday) {
+      final int notifId = _reminderBaseId + todayWeekday - 1;
+      await _localNotifications.cancel(notifId);
+      debugPrint('Cancelled check-in reminder for today (weekday=$todayWeekday, id=$notifId)');
+    }
   }
 
+  /// Tampilkan notifikasi lokal untuk pesan Firebase yang masuk saat app terbuka
   static Future<void> _showLocalNotification(String title, String body) async {
     const androidDetails = AndroidNotificationDetails(
       'simagang_channel',
@@ -170,7 +176,10 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      0, title, body, platformDetails,
+      0,
+      title,
+      body,
+      platformDetails,
     );
   }
 }

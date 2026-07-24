@@ -247,38 +247,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                           ),
                         ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: InkWell(
-                            onTap: _isSaving ? null : _pickAndUploadImage,
-                            borderRadius: BorderRadius.circular(9999),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0x332563EB),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: _isSaving 
-                                ? const SizedBox(
-                                    width: 16, height: 16, 
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                                  )
-                                : const Icon(
-                                    Icons.photo_camera,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                            ),
-                          ),
-                        ),
+
                       ],
                     ),
                     const SizedBox(height: stackMd),
