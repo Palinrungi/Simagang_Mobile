@@ -12,6 +12,9 @@ import 'history_page.dart';
 import '../auth/auth_provider.dart';
 import '../../core/constants.dart';
 import '../../core/home_widget_service.dart';
+import '../../models/sharing_session.dart';
+import '../sharing_session/sharing_session_service.dart';
+import '../sharing_session/sharing_session_edit_page.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -24,9 +27,13 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final AttendanceService _attendanceService = AttendanceService();
+  final SharingSessionService _sharingSessionService = SharingSessionService();
   bool _isLoading = false;
   bool _hasError = false;
   Map<String, dynamic>? _todayData;
+  Map<String, dynamic> _historySummary = {};
+  SharingSession? _alertSession;
+  bool _hasShownSharingAlertModal = false;
 
   String _formatToWita(dynamic dateString) {
     if (dateString == null) return '--:-- WITA';
@@ -56,6 +63,337 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadTodayAttendance();
+    _checkSharingSessionAlert();
+  }
+
+  Future<void> _checkSharingSessionAlert() async {
+    try {
+      final sessions = await _sharingSessionService.getSharingSessions();
+      final today = DateTime.now();
+      final todayOnly = DateTime(today.year, today.month, today.day);
+
+      SharingSession? foundSession;
+      for (final session in sessions) {
+        if (session.isSpeaker) {
+          DateTime? sDate;
+          try {
+            if (session.sessionDate != null) {
+              sDate = DateTime.parse(
+                session.sessionDate!.replaceAll(RegExp(r'[Zz]$'), ''),
+              );
+            }
+          } catch (_) {}
+
+          if (sDate != null) {
+            final sessionDateOnly = DateTime(sDate.year, sDate.month, sDate.day);
+            if (!sessionDateOnly.isBefore(todayOnly)) {
+              final isMaterialEmpty =
+                  (session.title == null ||
+                      session.title!.trim().isEmpty ||
+                      session.title == 'Materi Belum Diisi') ||
+                  (session.description == null ||
+                      session.description!.trim().isEmpty) ||
+                  session.materialStatus != 'lengkap';
+              if (isMaterialEmpty) {
+                foundSession = session;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _alertSession = foundSession;
+        });
+
+        if (foundSession != null && !_hasShownSharingAlertModal) {
+          _hasShownSharingAlertModal = true;
+          Future.delayed(const Duration(milliseconds: 700), () {
+            if (mounted && _alertSession != null) {
+              _showSharingAlertModal(context, _alertSession!);
+            }
+          });
+        }
+      }
+    } catch (e) {
+      // Abaikan jika gagal memuat sharing session untuk alert
+    }
+  }
+
+  String _formatSessionDate(String? dateStr) {
+    if (dateStr == null) return '-';
+    try {
+      final clean = dateStr.replaceAll(RegExp(r'[Zz]$'), '');
+      final dt = DateTime.parse(clean);
+      return DateFormat('dd MMM yyyy').format(dt);
+    } catch (_) {
+      if (dateStr.length >= 10) return dateStr.substring(0, 10);
+      return dateStr;
+    }
+  }
+
+  void _showSharingAlertModal(BuildContext context, SharingSession session) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          backgroundColor: AppColors.surfaceContainerLowest,
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFEF3C7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Color(0xFFF59E0B),
+                    size: 36,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Materi Sharing Session Belum Lengkap',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.onSurface,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Anda ditunjuk sebagai narasumber pada sharing session yang akan datang. Silakan lengkapi judul dan deskripsi materi sharing session terlebih dahulu.',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.outline,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SharingSessionEditPage(
+                            session: session,
+                          ),
+                        ),
+                      ).then((_) {
+                        _loadTodayAttendance();
+                        _checkSharingSessionAlert();
+                      });
+                    },
+                    icon: const Icon(Icons.edit_rounded, size: 18),
+                    label: const Text('Lengkapi Sekarang'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text(
+                    'Nanti Saja',
+                    style: TextStyle(
+                      color: AppColors.outline,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSharingSessionAlertCard(TextTheme textTheme, SharingSession session) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Color(0xFFB45309),
+                      size: 16,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'PERHATIAN NARASUMBER',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Materi Sharing Session Belum Lengkap',
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF92400E),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Anda dijadwalkan sebagai narasumber pada sharing session berikut. Silakan lengkapi judul dan deskripsi materi terlebih dahulu.',
+            style: TextStyle(
+              fontSize: 13,
+              color: Color(0xFF92400E),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFEF08A)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  session.title?.isNotEmpty == true
+                      ? session.title!
+                      : 'Materi Belum Diisi',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_rounded,
+                      size: 14,
+                      color: AppColors.outline,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${_formatSessionDate(session.sessionDate)} • ${session.startTime ?? "-"} WITA',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.outline,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+                if (session.location != null) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 14,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          session.location!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.outline,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SharingSessionEditPage(
+                      session: session,
+                    ),
+                  ),
+                ).then((_) {
+                  _loadTodayAttendance();
+                  _checkSharingSessionAlert();
+                });
+              },
+              icon: const Icon(Icons.edit_rounded, size: 18),
+              label: const Text('Lengkapi Materi Sekarang'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                elevation: 0,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _loadTodayAttendance() async {
@@ -67,6 +405,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       _token = await AppStorage.getToken();
       final data = await _attendanceService.getTodayAttendance();
+      try {
+        final historyData = await _attendanceService.getHistory(page: 1);
+        _historySummary = historyData['summary'] ?? {};
+      } catch (_) {}
+      
       if (mounted) setState(() => _todayData = data);
       
       // Update Home Screen Widget
@@ -107,6 +450,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _handleCheckInOut(bool isCheckIn, {String? status, String? note}) async {
+    if (!context.read<AuthProvider>().isInternActive) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Anda sudah tidak aktif sebagai peserta magang.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       if (isCheckIn) {
@@ -240,6 +592,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
+    final isActive = context.watch<AuthProvider>().isInternActive;
+
     // Margins from Stitch Design System
     const double containerMargin = 20.0;
     const double stackMd = 16.0;
@@ -301,6 +655,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               await Future.wait([
                 context.read<AuthProvider>().checkAuthStatus(),
                 _loadTodayAttendance(),
+                _checkSharingSessionAlert(),
               ]);
             },
             child: SingleChildScrollView(
@@ -410,6 +765,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: stackLg),
+
+                  // Sharing Session Alert for Intern Presenter (if any)
+                  if (_alertSession != null) ...[
+                    _buildSharingSessionAlertCard(textTheme, _alertSession!),
+                    const SizedBox(height: stackLg),
+                  ],
 
                   // Attendance Status Card or Error State
                   if (_hasError)
@@ -753,34 +1114,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             width: double.infinity,
                             child:
                                 ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppColors.surfaceContainerLowest,
-                                  foregroundColor: AppColors.primary,
+                                  backgroundColor: !isActive
+                                      ? const Color(0xFFDC2626)
+                                      : (_todayData?['is_holiday'] == true
+                                          ? const Color(0xFFF59E0B)
+                                          : AppColors.surfaceContainerLowest),
+                                  foregroundColor: !isActive ||
+                                          _todayData?['is_holiday'] == true
+                                      ? Colors.white
+                                      : AppColors.primary,
+                                  elevation: !isActive ||
+                                          _todayData?['is_holiday'] == true
+                                      ? 3
+                                      : 0,
+                                  shadowColor: !isActive
+                                      ? const Color(0xFFDC2626).withOpacity(0.4)
+                                      : (_todayData?['is_holiday'] == true
+                                          ? const Color(0xFFF59E0B)
+                                              .withOpacity(0.4)
+                                          : null),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 16,
+                                    horizontal: 16,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
                                       AppRadius.card,
                                     ),
+                                    side: !isActive
+                                        ? const BorderSide(
+                                            color: Color(0xFFEF4444),
+                                            width: 1.2,
+                                          )
+                                        : (_todayData?['is_holiday'] == true
+                                            ? const BorderSide(
+                                                color: Color(0xFFFBBF24),
+                                                width: 1.2,
+                                              )
+                                            : BorderSide.none),
                                   ),
                                 ).buildElevatedButton(
                                   onPressed: _isLoading
                                       ? () {}
-                                      : () {
-                                          bool hasCheckedIn =
-                                              _todayData?['data']?['check_in'] !=
-                                              null;
-                                          bool hasCheckedOut =
-                                              _todayData?['data']?['check_out'] !=
-                                              null;
+                                      : (!isActive
+                                          ? () {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                    content: Text(
+                                                        'Anda sudah tidak aktif sebagai peserta magang.')),
+                                              );
+                                            }
+                                          : (_todayData?['is_holiday'] == true
+                                              ? () {
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    const SnackBar(
+                                                        content: Text(
+                                                            'Hari ini adalah hari libur, absensi ditutup.')),
+                                                  );
+                                                }
+                                              : () {
+                                                  bool hasCheckedIn =
+                                                      _todayData?['data']
+                                                              ?['check_in'] !=
+                                                          null;
+                                                  bool hasCheckedOut =
+                                                      _todayData?['data']
+                                                              ?['check_out'] !=
+                                                          null;
 
-                                          if (!hasCheckedIn) {
-                                            _showCheckInStatusModal();
-                                          } else if (!hasCheckedOut) {
-                                            _handleCheckInOut(false);
-                                          }
-                                        },
+                                                  if (!hasCheckedIn) {
+                                                    _showCheckInStatusModal();
+                                                  } else if (!hasCheckedOut) {
+                                                    _handleCheckInOut(false);
+                                                  }
+                                                })),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
@@ -793,25 +1202,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           ),
                                         )
                                       else ...[
-                                        Icon(
-                                          _todayData?['data']?['check_in'] ==
-                                                  null
-                                              ? Icons.login
-                                              : Icons.logout,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          _todayData?['data']?['check_in'] ==
-                                                  null
-                                              ? 'Check In Sekarang'
-                                              : (_todayData?['data']?['check_out'] ==
+                                        if (_todayData?['is_holiday'] != true) ...[
+                                          Icon(
+                                            !isActive
+                                                ? Icons.block
+                                                : (_todayData?['data']?['check_in'] ==
                                                         null
-                                                    ? 'Check Out'
-                                                    : 'Sudah Selesai'),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
+                                                    ? Icons.login
+                                                    : Icons.logout),
+                                            size: !isActive ? 22 : 20,
+                                            color: !isActive ? Colors.white : null,
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        Expanded(
+                                          child: Text(
+                                            !isActive
+                                                ? 'Anda Sudah Tidak Aktif Sebagai Peserta Magang'
+                                                : (_todayData?['is_holiday'] ==
+                                                        true
+                                                    ? 'Hari Libur'
+                                                    : (_todayData?['data']?['check_in'] ==
+                                                            null
+                                                        ? 'Check In Sekarang'
+                                                        : (_todayData?['data']?['check_out'] ==
+                                                                null
+                                                            ? 'Check Out'
+                                                            : 'Sudah Selesai'))),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontWeight: !isActive ||
+                                                      _todayData?['is_holiday'] ==
+                                                          true
+                                                  ? FontWeight.w700
+                                                  : FontWeight.bold,
+                                              fontSize:
+                                                  !isActive ? 13.5 : 16,
+                                              letterSpacing: !isActive ||
+                                                      _todayData?['is_holiday'] ==
+                                                          true
+                                                  ? 0.3
+                                                  : 0.0,
+                                              height: !isActive ||
+                                                      _todayData?['is_holiday'] ==
+                                                          true
+                                                  ? 1.3
+                                                  : 1.2,
+                                              color: !isActive ||
+                                                      _todayData?['is_holiday'] ==
+                                                          true
+                                                  ? Colors.white
+                                                  : null,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -840,26 +1282,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderColor: AppColors.secondary,
                         iconColor: AppColors.secondary,
                         icon: Icons.event_available,
-                        value:
-                            context
-                                .watch<AuthProvider>()
-                                .user?['summary']?['hadir']
-                                ?.toString() ??
-                            '-',
-                        label: 'Hari Hadir',
+                        value: _historySummary['hadir']?.toString() ?? context.watch<AuthProvider>().user?['summary']?['hadir']?.toString() ?? '-',
+                        label: 'Hadir',
                       ),
                       _buildBentoItem(
                         textTheme: textTheme,
                         borderColor: AppColors.tertiary,
                         iconColor: AppColors.tertiary,
                         icon: Icons.medical_services,
-                        value:
-                            context
-                                .watch<AuthProvider>()
-                                .user?['summary']?['sakit']
-                                ?.toString() ??
-                            '-',
+                        value: _historySummary['sakit']?.toString() ?? context.watch<AuthProvider>().user?['summary']?['sakit']?.toString() ?? '-',
                         label: 'Sakit',
+                      ),
+                      _buildBentoItem(
+                        textTheme: textTheme,
+                        borderColor: Colors.orange,
+                        iconColor: Colors.orange,
+                        icon: Icons.assignment_late,
+                        value: _historySummary['izin']?.toString() ?? context.watch<AuthProvider>().user?['summary']?['izin']?.toString() ?? '-',
+                        label: 'Izin',
                       ),
                       _buildBentoItem(
                         textTheme: textTheme,
@@ -900,13 +1340,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderColor: AppColors.error,
                         iconColor: AppColors.error,
                         icon: Icons.event_busy,
-                        value:
-                            context
-                                .watch<AuthProvider>()
-                                .user?['summary']?['alpha']
-                                ?.toString() ??
-                            '-',
-                        label: 'Alpha',
+                        value: _historySummary['alfa']?.toString() ?? 
+                            (context.watch<AuthProvider>().user?['summary']?['alfa'] ?? 
+                             context.watch<AuthProvider>().user?['summary']?['alpha'])?.toString() ?? '-',
+                        label: 'Alfa',
                       ),
                     ],
                   ),

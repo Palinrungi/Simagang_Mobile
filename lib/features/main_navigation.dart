@@ -17,7 +17,7 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
-  List<Widget> get _screens => [
+  late final List<Widget> _screens = [
     DashboardScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
     HistoryScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
     const LogbookPage(),
@@ -29,8 +29,10 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Rebuild screens on tab change to ensure data is always fresh
-      body: _screens[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _screens,
+      ),
       bottomNavigationBar: Container(
         height: 80 + MediaQuery.of(context).padding.bottom,
         decoration: const BoxDecoration(

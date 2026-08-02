@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../shared/theme/app_theme.dart';
+import 'package:provider/provider.dart';
+import '../auth/auth_provider.dart';
 import 'micro_skill_service.dart';
 
 class MicroSkillDetailPage extends StatefulWidget {
@@ -65,6 +67,15 @@ class _MicroSkillDetailPageState extends State<MicroSkillDetailPage> {
   }
 
   Future<void> _submitTask() async {
+    if (!context.read<AuthProvider>().isInternActive) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Anda sudah tidak aktif sebagai peserta magang.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedFile == null && widget.existingSubmission == null) {
       ScaffoldMessenger.of(context).showSnackBar(

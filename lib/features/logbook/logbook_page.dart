@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../core/storage.dart';
+import 'package:provider/provider.dart';
+import '../auth/auth_provider.dart';
 import 'logbook_service.dart';
 import 'logbook_form_page.dart';
 
@@ -17,6 +19,10 @@ class _LogbookPageState extends State<LogbookPage> {
   bool _isLoading = true;
   List<dynamic> _logbooks = [];
   String? _token;
+
+  // Pagination state (10 logbook per halaman)
+  int _currentPage = 1;
+  static const int _itemsPerPage = 10;
 
   @override
   void initState() {
@@ -79,6 +85,7 @@ class _LogbookPageState extends State<LogbookPage> {
       if (mounted) {
         setState(() {
           _logbooks = data['data'] ?? [];
+          _currentPage = 1;
         });
       }
     } catch (e) {
@@ -94,6 +101,23 @@ class _LogbookPageState extends State<LogbookPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isActive = context.watch<AuthProvider>().isInternActive;
+
+    final int totalItems = _logbooks.length;
+    final int lastPage =
+        totalItems > 0 ? (totalItems / _itemsPerPage).ceil() : 1;
+
+    if (_currentPage > lastPage && lastPage > 0) {
+      _currentPage = lastPage;
+    }
+
+    final int startIndex = (_currentPage - 1) * _itemsPerPage;
+    final int endIndex = (startIndex + _itemsPerPage).clamp(0, totalItems);
+    final paginatedLogbooks = _logbooks.sublist(
+      startIndex.clamp(0, totalItems),
+      endIndex,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Catatan Harian'),
@@ -114,29 +138,80 @@ class _LogbookPageState extends State<LogbookPage> {
                   onRefresh: _fetchLogbooks,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _logbooks.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    itemCount: paginatedLogbooks.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final item = _logbooks[index];
+                      final item = paginatedLogbooks[index];
                       return _buildLogbookCard(item);
                     },
                   ),
                 ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const LogbookFormPage()),
-          );
-          if (result == true) {
-            _fetchLogbooks(); // Refresh after adding
-          }
-        },
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Isi Logbook'),
-      ),
+      bottomNavigationBar: (_logbooks.isNotEmpty || isActive)
+          ? Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+                border: Border(
+                  top: BorderSide(
+                    color: AppColors.outlineVariant.withOpacity(0.4),
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_logbooks.isNotEmpty) ...[
+                      _buildPaginationRow(lastPage),
+                      if (isActive) const SizedBox(height: 12),
+                    ],
+                    if (isActive)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LogbookFormPage()),
+                            );
+                            if (result == true) {
+                              _fetchLogbooks(); // Refresh after adding
+                            }
+                          },
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text(
+                            'Isi Logbook',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.card),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            )
+          : null,
     );
   }
 
@@ -212,7 +287,7 @@ class _LogbookPageState extends State<LogbookPage> {
                     color: isSynced ? AppColors.secondary : AppColors.outline,
                     semanticLabel: isSynced ? 'Tersinkronisasi' : 'Draft Offline',
                   ),
-                  if (item['id'] != null && isSynced) ...[
+                  if (item['id'] != null && isSynced && context.watch<AuthProvider>().isInternActive) ...[
                     const SizedBox(width: 8),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
@@ -288,6 +363,136 @@ class _LogbookPageState extends State<LogbookPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPaginationRow(int lastPage) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            'Halaman $_currentPage / $lastPage',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.outline,
+              fontWeight: FontWeight.w600,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildPageArrow(Icons.chevron_left_rounded, _currentPage > 1, () {
+              if (_currentPage > 1) {
+                setState(() => _currentPage--);
+              }
+            }),
+            const SizedBox(width: 4),
+            Builder(
+              builder: (context) {
+                List<Widget> buttons = [];
+                final pagesToShow = <int>{1, _currentPage, lastPage}.toList()..sort();
+                for (int i = 0; i < pagesToShow.length; i++) {
+                  final pageNum = pagesToShow[i];
+                  if (i > 0 && pageNum - pagesToShow[i - 1] > 1) {
+                    buttons.add(
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          '..',
+                          style: TextStyle(
+                            color: AppColors.outline,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  buttons.add(
+                    GestureDetector(
+                      onTap: () {
+                        if (_currentPage != pageNum) {
+                          setState(() => _currentPage = pageNum);
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: _buildPageNumButton('$pageNum', _currentPage == pageNum),
+                      ),
+                    ),
+                  );
+                }
+                return Row(mainAxisSize: MainAxisSize.min, children: buttons);
+              },
+            ),
+            const SizedBox(width: 4),
+            _buildPageArrow(Icons.chevron_right_rounded, _currentPage < lastPage, () {
+              if (_currentPage < lastPage) {
+                setState(() => _currentPage++);
+              }
+            }),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPageNumButton(String num, bool isActive) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: isActive ? AppColors.primary : Colors.transparent,
+        border: isActive
+            ? null
+            : Border.all(color: AppColors.outlineVariant.withOpacity(0.6)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        num,
+        style: TextStyle(
+          color: isActive ? Colors.white : AppColors.onSurface,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPageArrow(IconData icon, bool isEnabled, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: isEnabled ? onTap : null,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: isEnabled
+                ? Colors.transparent
+                : AppColors.surfaceContainerLow.withOpacity(0.5),
+            border: Border.all(
+              color: isEnabled
+                  ? AppColors.outlineVariant
+                  : AppColors.outlineVariant.withOpacity(0.4),
+            ),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: isEnabled
+                ? AppColors.onSurface
+                : AppColors.outline.withOpacity(0.4),
+          ),
+        ),
       ),
     );
   }

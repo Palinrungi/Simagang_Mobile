@@ -9,8 +9,20 @@ class AttendanceService {
   final ImagePicker _picker = ImagePicker();
 
   Future<Map<String, dynamic>> getTodayAttendance() async {
-    final response = await _dio.get(ApiConstants.todayAttendance);
-    return response.data as Map<String, dynamic>;
+    try {
+      final response = await _dio.get(ApiConstants.todayAttendance);
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 429) {
+        throw Exception('Terlalu banyak permintaan. Silakan coba beberapa saat lagi.');
+      }
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response?.data['message']);
+      }
+      throw Exception('Gagal memuat absensi hari ini.');
+    } catch (e) {
+      throw Exception(e.toString().replaceAll('Exception: ', ''));
+    }
   }
 
   Future<Map<String, dynamic>> checkIn({
@@ -83,10 +95,22 @@ class AttendanceService {
   }
 
   Future<dynamic> getHistory({int page = 1}) async {
-    final response = await _dio.get(
-      ApiConstants.attendanceHistory,
-      queryParameters: {'page': page},
-    );
-    return response.data;
+    try {
+      final response = await _dio.get(
+        ApiConstants.attendanceHistory,
+        queryParameters: {'page': page},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 429) {
+        throw Exception('Terlalu banyak permintaan (Rate limit). Silakan tunggu beberapa saat lagi.');
+      }
+      if (e.response?.data != null && e.response?.data['message'] != null) {
+        throw Exception(e.response?.data['message']);
+      }
+      throw Exception('Gagal memuat riwayat absensi.');
+    } catch (e) {
+      throw Exception(e.toString().replaceAll('Exception: ', ''));
+    }
   }
 }

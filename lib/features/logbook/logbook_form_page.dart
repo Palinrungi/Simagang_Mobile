@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../core/storage.dart';
+import 'package:provider/provider.dart';
+import '../auth/auth_provider.dart';
 import 'logbook_service.dart';
 
 class LogbookFormPage extends StatefulWidget {
@@ -88,6 +90,15 @@ class _LogbookFormPageState extends State<LogbookFormPage> {
   }
 
   Future<void> _saveLogbook() async {
+    if (!context.read<AuthProvider>().isInternActive) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Anda sudah tidak aktif sebagai peserta magang.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);

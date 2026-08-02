@@ -13,6 +13,62 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? get user => _user;
   bool get isAuthenticated => _user != null;
 
+  bool get isInternActive {
+    if (_user == null) return false;
+
+    final List<Map<dynamic, dynamic>> mapsToCheck = [];
+    if (_user is Map) mapsToCheck.add(_user!);
+    if (_user?['intern_data'] is Map) mapsToCheck.add(_user!['intern_data'] as Map);
+    if (_user?['intern'] is Map) mapsToCheck.add(_user!['intern'] as Map);
+    if (_user?['data'] is Map) mapsToCheck.add(_user!['data'] as Map);
+
+    for (final map in mapsToCheck) {
+      final keysToCheck = ['status', 'is_active', 'status_magang', 'status_aktif', 'active', 'state'];
+      for (final key in keysToCheck) {
+        if (map.containsKey(key) && map[key] != null) {
+          final val = map[key];
+          if (val is bool && val == false) return false;
+          if (val is num && val == 0) return false;
+          final strVal = val.toString().trim().toLowerCase();
+          final inactiveStrings = [
+            'tidak aktif',
+            'tidak_aktif',
+            'tidakaktif',
+            'inactive',
+            'non-aktif',
+            'nonaktif',
+            'non_aktif',
+            'selesai',
+            'lulus',
+            'berakhir',
+            'berhenti',
+            'diberhentikan',
+            'alumni',
+            'off',
+            '0',
+            'false',
+          ];
+          if (inactiveStrings.contains(strVal)) {
+            return false;
+          }
+        }
+      }
+    }
+
+
+    for (final map in mapsToCheck) {
+      if (map.containsKey('status') && map['status'] != null) {
+        final strVal = map['status'].toString().trim().toLowerCase();
+        final activeStrings = ['aktif', 'active', '1', 'true', 'ongoing', 'berlangsung', 'magang', 'hadir'];
+        if (strVal.isNotEmpty && !activeStrings.contains(strVal)) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
   Future<void> checkAuthStatus() async {
     _isLoading = true;
     notifyListeners();

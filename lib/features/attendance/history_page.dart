@@ -46,6 +46,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   List<dynamic> _records = [];
   Map<String, dynamic> _meta = {};
+  Map<String, dynamic> _historySummary = {};
   String? _token;
 
   @override
@@ -68,6 +69,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         setState(() {
           _records = response['data'] ?? [];
           _meta = response['meta'] ?? {};
+          _historySummary = response['summary'] ?? {};
         });
       }
     } catch (e) {
@@ -186,15 +188,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       borderColor: AppColors.secondary,
                       iconColor: AppColors.secondary,
                       icon: Icons.event_available,
-                      value: context.watch<AuthProvider>().user?['summary']?['hadir']?.toString() ?? '-',
-                      label: 'Total Hadir',
+                      value: _historySummary['hadir']?.toString() ?? '-',
+                      label: 'Hadir',
                     ),
                     _buildBentoItem(
                       textTheme: textTheme,
                       borderColor: AppColors.tertiary,
                       iconColor: AppColors.tertiary,
                       icon: Icons.medical_services,
-                      value: context.watch<AuthProvider>().user?['summary']?['izin']?.toString() ?? '-',
+                      value: _historySummary['sakit']?.toString() ?? '-',
+                      label: 'Sakit',
+                    ),
+                    _buildBentoItem(
+                      textTheme: textTheme,
+                      borderColor: Colors.orange,
+                      iconColor: Colors.orange,
+                      icon: Icons.assignment_late,
+                      value: _historySummary['izin']?.toString() ?? '-',
                       label: 'Izin',
                     ),
                     _buildBentoItem(
@@ -202,16 +212,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       borderColor: AppColors.error,
                       iconColor: AppColors.error,
                       icon: Icons.event_busy,
-                      value: context.watch<AuthProvider>().user?['summary']?['alpha']?.toString() ?? '-',
+                      value: _historySummary['alfa']?.toString() ?? '-',
                       label: 'Alfa',
-                    ),
-                    _buildBentoItem(
-                      textTheme: textTheme,
-                      borderColor: AppColors.primary,
-                      iconColor: AppColors.primary,
-                      icon: Icons.trending_up,
-                      value: (context.watch<AuthProvider>().user?['summary']?['disiplin']?.toString() ?? '-') + '%',
-                      label: 'Disiplin',
                     ),
                   ],
                 ),
