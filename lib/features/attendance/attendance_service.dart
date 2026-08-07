@@ -36,18 +36,16 @@ class AttendanceService {
         data['note'] = note;
       }
 
-      if (status == 'hadir') {
-        final photo = await _picker.pickImage(
-          source: ImageSource.camera,
-          imageQuality: 70,
-          maxWidth: 1280,
-        );
-        if (photo == null) throw Exception('Foto dibatalkan');
-        data['photo'] = await MultipartFile.fromFile(
-          photo.path,
-          filename: photo.name,
-        );
-      }
+      final photo = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 70,
+        maxWidth: 1280,
+      );
+      if (photo == null) throw Exception('Foto dibatalkan');
+      data['photo'] = await MultipartFile.fromFile(
+        photo.path,
+        filename: photo.name,
+      );
 
       final formData = FormData.fromMap(data);
 
